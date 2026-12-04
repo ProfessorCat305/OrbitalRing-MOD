@@ -143,11 +143,13 @@ namespace ProjectOrbitalRing.Utils
         /// <param name="planetId">目标星球。</param>
         /// <param name="ringId">环索引。</param>
         /// <returns>已存在的仓库，或 null。</returns>
-        internal static OrbitalRingStorage GetStorage(int planetId, int ringId)
+        internal static OrbitalRingStorage GetStorage(int planetId, int ringId, bool requireComplete = false)
         {
             PlanetOrbitalRingData planet = OrbitalStationManager.Instance.GetPlanetOrbitalRingData(planetId);
-            return planet != null && ringId >= 0 && ringId < planet.Rings.Count
-                ? planet.Rings[ringId].orbitalRingStorage : null;
+            if (planet == null || ringId < 0 || ringId >= planet.Rings.Count) return null;
+
+            EquatorRing ring = planet.Rings[ringId];
+            return !requireComplete || ring.IsOneFull() ? ring.orbitalRingStorage : null;
         }
     }
 
