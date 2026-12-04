@@ -5,6 +5,7 @@ using NebulaAPI.Interfaces;
 using NebulaAPI.Networking;
 using NebulaAPI.Packets;
 using ProjectOrbitalRing.Patches.Logic;
+using ProjectOrbitalRing.Patches.Logic.FullPowerMode;
 using ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine;
 using ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech;
 using ProjectOrbitalRing.Patches.Logic.OrbitalRing;
@@ -16,7 +17,7 @@ namespace ProjectOrbitalRing.Utils
     internal static class MultiplayerSync
     {
         /// <summary>附加到模组握手版本的联机数据格式修订。</summary>
-        internal const int ProtocolVersion = 1;
+        internal const int ProtocolVersion = 2;
         private static bool requestedGlobal;
 
         /// <summary>当前是否为联机主机。</summary>
@@ -105,6 +106,7 @@ namespace ProjectOrbitalRing.Utils
                 EnergyCalculate.Export(w);
                 GlobalPowerSupplyPatches.Export(w);
                 MoonPatch.Export(w);
+                FullPowerModePatches.Export(w);
                 return new OrbitalRingGlobalData { Data = provider.CloseAndGetBytes() };
             }
         }
@@ -129,6 +131,7 @@ namespace ProjectOrbitalRing.Utils
                     EnergyCalculate.Import(r);
                     GlobalPowerSupplyPatches.Import(r);
                     MoonPatch.Import(r);
+                    FullPowerModePatches.Import(r);
                     Unlock_Save_Load.ApplyImportedLuminosity();
                 } finally {
                     ProjectOrbitalRing.importVersion = previousVersion;

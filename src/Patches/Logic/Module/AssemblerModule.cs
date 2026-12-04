@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -233,6 +233,18 @@ namespace ProjectOrbitalRing.Patches.Logic.AssemblerModule
         }
 
         // Token: 0x06000164 RID: 356 RVA: 0x00010204 File Offset: 0x0000E404
+        /// <summary>查询制造台的插件状态；没有记录时返回 false，不会创建空记录。</summary>
+        /// <param name="factorySystem">插件所在工厂。</param>
+        /// <param name="assemblerId">制造台编号。</param>
+        /// <param name="data">成功时返回插件状态。</param>
+        internal static bool TryGetAssemblerModuleData(FactorySystem factorySystem, int assemblerId, out AssemblerModuleData data)
+        {
+            data = null;
+            return factorySystem != null &&
+                AssemblerModulePatches.AssemblerModuleData.TryGetValue(factorySystem, out ConcurrentDictionary<int, AssemblerModuleData> assemblerDict) &&
+                assemblerDict.TryGetValue(assemblerId, out data);
+        }
+
         internal static void SetAssemblerModuleData(FactorySystem factorySystem, int assemblerId, AssemblerModuleData data)
         {
             if (AssemblerModuleData.ContainsKey(factorySystem)) {

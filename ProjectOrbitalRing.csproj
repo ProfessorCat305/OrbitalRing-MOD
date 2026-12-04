@@ -71,9 +71,11 @@
     <EmbeddedResource Include="assets\models\orbital-track-models" />
   </ItemGroup>
 
-  <Target Name="PublicizeAssembly" BeforeTargets="ResolveAssemblyReferences"
-          Condition="Exists('$(DumpedAssembliesPath)')"
-          Inputs="$(DumpedAssembliesPath)" Outputs="$(GameAssemblyPath)">
+  <ItemGroup>
+    <Folder Include="src\Patches\Logic\FullPowerMode\" />
+  </ItemGroup>
+
+  <Target Name="PublicizeAssembly" BeforeTargets="ResolveAssemblyReferences" Condition="Exists('$(DumpedAssembliesPath)')" Inputs="$(DumpedAssembliesPath)" Outputs="$(GameAssemblyPath)">
     <Exec Command="&quot;$(MSBuildProjectDirectory)\lib\BepInEx.AssemblyPublicizer.Cli.exe&quot; &quot;$(DumpedAssembliesPath)&quot; --output &quot;$(GameAssemblyPath)&quot;" />
   </Target>
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using NebulaAPI;
@@ -7,6 +7,7 @@ using NebulaAPI.Networking;
 using NebulaAPI.Packets;
 using ProjectOrbitalRing.Patches.Logic;
 using ProjectOrbitalRing.Patches.Logic.Farm;
+using ProjectOrbitalRing.Patches.Logic.FullPowerMode;
 using ProjectOrbitalRing.Patches.Logic.MegaAssembler;
 using ProjectOrbitalRing.Patches.Logic.PlanetFocus;
 using ProjectOrbitalRing.Patches.Logic.PowerExchangerOutput;
@@ -479,6 +480,43 @@ namespace ProjectOrbitalRing.Utils
             } catch (Exception e) when (e is IOException || e is ArgumentException) {
                 ProjectOrbitalRing.LogError($"Cannot import OrbitalRing multiplayer data for planet {planetId}: {e.Message}");
             }
+        }
+    }
+
+    /// <summary>同步单个发电设施的全功率燃烧开关。</summary>
+    public class SyncFullPowerModeData
+    {
+        public SyncFullPowerModeData() {}
+
+        public SyncFullPowerModeData(int planetId, int generatorId, bool isOn)
+        {
+            PlanetId = planetId;
+            GeneratorId = generatorId;
+            IsOn = isOn;
+        }
+
+        public int PlanetId { get; set; }
+        public int GeneratorId { get; set; }
+        public bool IsOn { get; set; }
+
+        internal static void Sync(int planetId, int generatorId, bool isOn)
+        {
+            if (NebulaModAPI.IsMultiplayerActive && !MultiplayerSync.IsRemoteFactoryRequest)
+                NebulaModAPI.MultiplayerSession.Network.SendPacket(new SyncFullPowerModeData(planetId, generatorId, isOn));
+        }
+
+        internal static void OnReceive(int planetId, int generatorId, bool isOn) =>
+            FullPowerModePatches.ApplySync(planetId, generatorId, isOn);
+    }
+
+    [RegisterPacketProcessor]
+    public class SyncFullPowerModeDataProcessor : BasePacketProcessor<SyncFullPowerModeData>
+    {
+        public override void ProcessPacket(SyncFullPowerModeData packet, INebulaConnection conn)
+        {
+            if (packet == null || packet.PlanetId <= 0 || packet.GeneratorId <= 0) return;
+            SyncFullPowerModeData.OnReceive(packet.PlanetId, packet.GeneratorId, packet.IsOn);
+            MultiplayerSync.Relay(packet, conn);
         }
     }
 }

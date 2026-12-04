@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using System.Collections.Generic;
 using UnityEngine;
 using static ProjectOrbitalRing.Patches.Logic.OrbitalRing.PosTool;
@@ -185,6 +185,10 @@ namespace ProjectOrbitalRing.Patches.Logic.OrbitalRing
                         __instance.transport.stationPool[pair.OrbitalStationPoolId].storage = storage;
                     }
                 }
+            }
+            // storage 引用恢复后，把旧存档里被重复放大到超过上限的值收回上限（只降不升）
+            if (__instance.transport != null) {
+                OrbitalStationStorageUpgrade.RepairSharedStorageMax(__instance.transport);
             }
         }
 

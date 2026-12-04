@@ -1,4 +1,4 @@
-﻿using HarmonyLib;
+using HarmonyLib;
 using ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine;
 using ProjectOrbitalRing.Utils;
 using System;
@@ -559,6 +559,9 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             techProto.Items = new int[] { 6279, 6004, 6005 };
             techProto.ItemPoints = new int[] { 10, 10, 8 };
 
+            // 3509/3510 的解锁效果里同时包含行星物流站(func 30)与星际物流站(func 31)的仓储上限，
+            // 这里把两种物流站的仓储都改为每级 +1000。太空电梯与其轨道物流港共用同一份 storage，
+            // 原版会对同一份数组按 30、31 各缩放一次（+1000 实际加出 +2100），由 OrbitalStationStorageUpgrade 改为只缩放一次。
             techProto = LDB.techs.Select(3509);
             techProto.UnlockValues = new double[] { 20, 100, 1000, 1000 };
 

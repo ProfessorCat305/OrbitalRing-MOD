@@ -38,6 +38,7 @@ using static ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine.UI;
 using static ProjectOrbitalRing.Patches.Logic.SatellitePowerDistributionPatch;
 using static ProjectOrbitalRing.Patches.Logic.OrbitalRing.PosTool;
 using ProjectOrbitalRing.Patches.Logic.AssemblerModule;
+using ProjectOrbitalRing.Patches.Logic.FullPowerMode;
 using ProjectOrbitalRing.Patches.Logic.OrbitalRing;
 using ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow;
 using ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine;
@@ -274,6 +275,7 @@ namespace ProjectOrbitalRing
             EnergyCalculate.Export(w);
             FarmAssembler.Export(w);
             InfiniteTank.Export(w);
+            FullPowerModePatches.Export(w);
         }
 
         public void Import(BinaryReader r)
@@ -294,6 +296,7 @@ namespace ProjectOrbitalRing
             EnergyCalculate.Import(r);
             FarmAssembler.Import(r);
             InfiniteTank.Import(r);
+            FullPowerModePatches.Import(r);
         }
 
         public void IntoOtherSave()
@@ -313,6 +316,7 @@ namespace ProjectOrbitalRing
             EnergyCalculate.IntoOtherSave();
             FarmAssembler.IntoOtherSave();
             InfiniteTank.IntoOtherSave();
+            FullPowerModePatches.IntoOtherSave();
             OrbitalBeacon.IntoOtherSave();
         }
 

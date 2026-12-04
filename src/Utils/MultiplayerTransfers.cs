@@ -16,6 +16,7 @@ namespace ProjectOrbitalRing.Utils
         internal const int InstallModule = 0;
         internal const int RemoveModule = 1;
         internal const int DepositStorage = 2;
+        internal const int ReplaceModule = 3;
         private static long nextRequest;
         private static readonly Dictionary<long, OrbitalRingItemRequest> Pending = new Dictionary<long, OrbitalRingItemRequest>();
 
@@ -91,6 +92,31 @@ namespace ProjectOrbitalRing.Utils
             }
         }
 
+        /// <summary>用背包中相邻等级的插件替换建筑内插件；发起端预留新插件，主机确认并返还旧插件。</summary>
+        /// <param name="factory">目标工厂。</param>
+        /// <param name="assemblerId">制造台编号。</param>
+        /// <param name="player">实际操作者。</param>
+        /// <param name="levelDelta">等级差：正数升级，负数降级。</param>
+        internal static void SwapModule(FactorySystem factory, int assemblerId, Player player, int levelDelta)
+        {
+            if (MultiplayerSync.IsRemoteFactoryRequest || player == null) return;
+            if (!TryGetAssembler(factory?.planet.id ?? 0, assemblerId, out _)) return;
+            if (!AssemblerModulePatches.TryGetAssemblerModuleData(factory, assemblerId, out AssemblerModuleData data) ||
+                data.ItemId == 0 || data.ItemCount != 1) return;
+            if (!ModuleUpgradeTable.TryGetTarget(data.ItemId, levelDelta, out int targetItemId)) return;
+
+            // 先在发起端预留新插件，主机拒绝时整包按回执退回，避免复制物品。
+            int itemId = targetItemId;
+            int count = 1;
+            player.package.TakeTailItems(ref itemId, ref count, out int inc, false);
+            if (count < 1) return; // 收集目标时已按背包数量过滤，这里只处理并发消耗的情况
+            Submit(new OrbitalRingItemRequest {
+                Kind = ReplaceModule, PlanetId = factory.planet.id, TargetId = assemblerId,
+                EntityId = factory.assemblerPool[assemblerId].entityId,
+                ItemId = itemId, Count = count, Inc = inc, LevelDelta = levelDelta, ToHand = false
+            }, player);
+        }
+
         /// <summary>预留手中的乾坤物品，主机按共享空间的当前容量决定实际接收数量。</summary>
         /// <param name="planetId">目标星球。</param>
         /// <param name="ringId">目标环。</param>
@@ -158,6 +184,24 @@ namespace ProjectOrbitalRing.Utils
                 result.Count = data.ItemCount;
                 result.Inc = data.ItemInc;
                 AssemblerModulePatches.ApplyNetworkData(factory, request.TargetId, new AssemblerModuleData { NeedCount = data.NeedCount });
+            } else if (request.Kind == ReplaceModule) {
+                // 只接受“用同一条升级链上的相邻等级替换”，并把旧插件作为回执返还给发起端。
+                if (request.LevelDelta == 0 || request.Count != 1 || request.ItemId == 0 ||
+                    data.ItemId == 0 || data.ItemCount != 1 ||
+                    !ModuleUpgradeTable.TryGetTarget(data.ItemId, request.LevelDelta, out int targetItemId) ||
+                    targetItemId != request.ItemId) return result;
+
+                int oldItemId = data.ItemId;
+                int oldItemCount = data.ItemCount;
+                int oldItemInc = data.ItemInc;
+                AssemblerModulePatches.ApplyNetworkData(factory, request.TargetId, new AssemblerModuleData {
+                    ItemId = request.ItemId, ItemCount = 1, ItemInc = request.Inc,
+                    NeedCount = data.NeedCount > 0 ? data.NeedCount : 1
+                });
+                result.ItemId = oldItemId;
+                result.Count = oldItemCount;
+                result.Inc = oldItemInc;
+                result.ToHand = false;
             } else {
                 return result;
             }
@@ -243,7 +287,7 @@ namespace ProjectOrbitalRing.Utils
     {
         /// <summary>操作者在当前进程中分配的回执编号。</summary>
         public long RequestId { get; set; }
-        /// <summary>0 安装插件，1 卸下插件，2 存入乾坤物品。</summary>
+        /// <summary>0 安装插件，1 卸下插件，2 存入乾坤物品，3 升降级替换插件。</summary>
         public int Kind { get; set; }
         /// <summary>目标星球。</summary>
         public int PlanetId { get; set; }
@@ -257,6 +301,8 @@ namespace ProjectOrbitalRing.Utils
         public int Count { get; set; }
         /// <summary>已预留实物携带的总增产点数。</summary>
         public int Inc { get; set; }
+        /// <summary>升降级插件时的等级差：正数升级，负数降级。</summary>
+        public int LevelDelta { get; set; }
         /// <summary>返回物品时是否优先使用空手持槽。</summary>
         public bool ToHand { get; set; }
     }

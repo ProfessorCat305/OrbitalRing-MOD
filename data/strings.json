@@ -249,11 +249,11 @@
     },
     {
         "Name": "星环介绍前字",
-        "ZHCN": "星球调整：\n    母星系完全定制化，母星系只有巨星是气巨还是冰巨差别。\n    新增半径为行星一半的小卫星，小卫星必定为无大气的贫瘠荒漠。行星矿物储量也进行过普遍调整，原版种子已无参考价值。\n    重设矿物，删除非有机星的煤，新增黄铁矿、辉银矿、地下水、深层熔岩四种矿物。\n    新增岩浆海洋、甲烷海洋、原油海洋。\n    星球特质，提示该星球的特殊加成/是否有隐藏。\n\n产线调整：\n    大面积配方重做。\n    对自动化生产属性进行提升，如供电范围、制造台速度等。\n    火力发电厂仅能在含氧大气环境下运行（燃料棒除外）（仅有拥有植物生态圈的行星视为含氧大气）。\n    添加核裂变电站、同位素温差发电机、核弹等完整核裂变科技树。\n\n星环：\n    新增一条完整的从太空电梯到同步轨道设施，以及将轨道设施串联成环的科技树。\n    沿行星赤道一圈建造的太空电梯，同步轨道设施，连接组件，电网环路组成的大型太空人造结构。\n    拥有太空船坞，轨道熔炼站，物流港，轨道水培舱，星环对撞机等多种同步轨道设施。\n\n科技调整：\n    添加多种复合矩阵及对应科研需求。\n    部分科技改为通过达成某种条件解锁，请注意描述说明。\n\n其他调整：\n    机甲燃料仓只能使用燃料棒或电池进行供电。",
-        "ENUS": "Planet adjustment: \nThe parent galaxy is completely customized, with only the difference being whether the giant star is a gas giant or an ice giant. \n  Add a small satellite with a radius of half that of the planet, which must be a barren desert without an atmosphere. The reserves of planetary minerals have also been widely adjusted, and the original seeds have no reference value. \nReset minerals, remove coal from non organic stars, and add four new minerals: pyrite, pyroxene, groundwater, and deep lava. \nAdd magma ocean, methane ocean, and crude oil ocean. \nCharacteristics of planet n, indicating whether the planet has special bonuses/hidden features. \n\nProduction line adjustment: Large area formula rework. \nImprove the attributes of automated production, such as power supply range, manufacturing speed, etc. \nThermal power plants can only operate in oxygen-containing atmospheric environments (excluding fuel rods) (only planets with plant ecosystems are considered to have oxygen-containing atmospheres). \nAdd complete nuclear fission technology trees such as nuclear fission substations, isotope thermoelectric generators, and nuclear bombs. \n\nOrbital Ring: Add a complete technology tree from the space elevator to the synchronous orbit facility, and connect the orbit facilities into a ring. \nA large space artificial structure consisting of a space elevator built along the equator of a planet, synchronous orbit facilities, connecting components, and power grid loops. \n has various synchronous orbit facilities such as a space dock, orbital melting station, logistics port, orbital hydroponic module, and orbital ring collider. \nTechnological adjustment: Add multiple composite matrices and corresponding scientific research needs. \nPart n of the technology is unlocked by achieving certain conditions, please pay attention to the description. \nOther adjustments: The mecha fuel tank can only be powered by fuel rods or batteries.",
-        "FRFR": "Planètes :\nLe système natal est personnalisé ; seule la géante varie entre gaz et glace. De petites lunes sans atmosphère, désertiques et de rayon moitié moindre sont ajoutées. Les réserves minières sont rééquilibrées : les graines du jeu de base ne sont plus indicatives. Le charbon disparaît des mondes non organiques ; pyrite, acanthite, eaux souterraines et lave profonde sont ajoutées, ainsi que des mers de lave, de méthane et de pétrole. Les caractéristiques indiquent bonus et secrets.\n\nProduction :\nNombreuses recettes refaites, portée électrique et vitesse des machines améliorées. Les centrales thermiques exigent une atmosphère oxygénée (planète végétalisée), sauf avec des barres de combustible. Un arbre complet de fission ajoute centrales, générateurs radio-isotopiques et bombes nucléaires.\n\nAnneaux orbitaux :\nUn arbre technologique relie ascenseurs spatiaux, installations synchrones et anneaux. Ascenseurs, installations, connecteurs et circuits électriques forment une immense structure équatoriale : chantiers spatiaux, fonderies, ports logistiques, hydroponie et collisionneurs.\n\nRecherche :\nNouvelles matrices composites et exigences associées. Certaines technologies se débloquent par des conditions : lisez leurs descriptions.\n\nAutres changements :\nIcarus accepte uniquement des barres de combustible ou des accumulateurs.",
-        "DEDE": "Planeten:\nDas Heimatsystem ist angepasst; nur der Riese variiert zwischen Gas und Eis. Neue kleine, luftlose Wüstenmonde haben den halben Planetenradius. Erzvorräte wurden neu verteilt; ursprüngliche Weltenschlüssel sind nicht mehr vergleichbar. Kohle entfällt auf unbelebten Welten; Pyrit, Akanthit, Grundwasser und tiefe Lava kommen hinzu, ebenso Lava-, Methan- und Ölmeere. Eigenschaften zeigen Boni und Geheimnisse.\n\nProduktion:\nViele Rezepte wurden überarbeitet, Stromreichweite und Maschinengeschwindigkeit erhöht. Wärmekraftwerke brauchen eine sauerstoffhaltige Atmosphäre (Pflanzenbiosphäre), außer bei Brennstäben. Ein vollständiger Spaltungszweig ergänzt Kraftwerke, Radioisotopengeneratoren und Atombomben.\n\nOrbitalringe:\nEin eigener Technologiebaum führt vom Weltraumaufzug über synchrone Einrichtungen zum Ring. Aufzüge, Einrichtungen, Verbinder und Stromkreise bilden eine große äquatoriale Raumstruktur mit Werften, Schmelzstationen, Logistikhäfen, Hydrokultur und Teilchenbeschleunigern.\n\nForschung:\nNeue Verbundmatrizen und Forschungsanforderungen. Manche Technologien erfordern bestimmte Bedingungen; Beschreibungen beachten.\n\nSonstiges:\nIcarus nutzt nur Brennstäbe oder Akkumulatoren.",
-        "JAJP": "惑星調整：\n母星系を専用設計し、巨星がガス型か氷型かだけが変わる。半径が惑星の半分の小衛星を追加し、必ず大気のない不毛な砂漠になる。鉱量も調整され、原版のシードは参考にならない。非有機惑星の石炭を削除し、黄鉄鉱・輝銀鉱・地下水・深層溶岩を追加。溶岩・メタン・原油の海と、ボーナスや隠し要素を示す惑星特性も追加する。\n\n生産調整：\n多数のレシピを再設計し、送電範囲や製造速度を強化。火力発電所は燃料棒を除き酸素大気（植物生態系を持つ惑星）が必要。核分裂発電所・放射性同位体発電機・核爆弾を含む核分裂技術ツリーを追加。\n\n星環：\n宇宙エレベーターから同期軌道施設、施設を結ぶ環までの技術ツリーを追加。赤道沿いのエレベーター・軌道施設・接続部品・送電環が巨大宇宙構造物を作る。宇宙造船所、軌道製錬所、物流港、水耕栽培室、星環衝突器などを利用できる。\n\n技術調整：\n複合マトリックスと研究要件を追加。一部技術は条件達成で解放されるため説明を確認すること。\n\nその他：\nメカの燃料室では燃料棒か蓄電池のみ使用できる。"
+        "ZHCN": "星球调整：\n    母星系完全定制化，母星系只有巨星是气巨还是冰巨差别。\n    新增半径为行星一半的小卫星，小卫星必定为无大气的贫瘠荒漠。行星矿物储量也进行过普遍调整，原版种子已无参考价值。\n    重设矿物，删除非有机星的煤，新增硫磺矿、辉银矿、地下水、深层熔岩四种矿物。\n    新增岩浆海洋、甲烷海洋、原油海洋。\n    星球特质，提示该星球的特殊加成/是否有隐藏。\n\n产线调整：\n    大面积配方重做。\n    对自动化生产属性进行提升，如供电范围、制造台速度等。\n    火力发电厂仅能在含氧大气环境下运行（燃料棒除外）（仅有拥有植物生态圈的行星视为含氧大气）。\n    添加核裂变电站、同位素温差发电机、核弹等完整核裂变科技树。\n\n星环：\n    新增一条完整的从太空电梯到同步轨道设施，以及将轨道设施串联成环的科技树。\n    沿行星赤道一圈建造的太空电梯，同步轨道设施，连接组件，电网环路组成的大型太空人造结构。\n    拥有太空船坞，轨道熔炼站，物流港，轨道水培舱，星环对撞机等多种同步轨道设施。\n\n科技调整：\n    添加多种复合矩阵及对应科研需求。\n    部分科技改为通过达成某种条件解锁，请注意描述说明。\n\n其他调整：\n    机甲燃料仓只能使用燃料棒或电池进行供电。",
+        "ENUS": "Planet adjustment: \nThe parent galaxy is completely customized, with only the difference being whether the giant star is a gas giant or an ice giant. \n  Add a small satellite with a radius of half that of the planet, which must be a barren desert without an atmosphere. The reserves of planetary minerals have also been widely adjusted, and the original seeds have no reference value. \nReset minerals, remove coal from non organic stars, and add four new minerals: sulfur, pyroxene, groundwater, and deep lava. \nAdd magma ocean, methane ocean, and crude oil ocean. \nCharacteristics of planet n, indicating whether the planet has special bonuses/hidden features. \n\nProduction line adjustment: Large area formula rework. \nImprove the attributes of automated production, such as power supply range, manufacturing speed, etc. \nThermal power plants can only operate in oxygen-containing atmospheric environments (excluding fuel rods) (only planets with plant ecosystems are considered to have oxygen-containing atmospheres). \nAdd complete nuclear fission technology trees such as nuclear fission substations, isotope thermoelectric generators, and nuclear bombs. \n\nOrbital Ring: Add a complete technology tree from the space elevator to the synchronous orbit facility, and connect the orbit facilities into a ring. \nA large space artificial structure consisting of a space elevator built along the equator of a planet, synchronous orbit facilities, connecting components, and power grid loops. \n has various synchronous orbit facilities such as a space dock, orbital melting station, logistics port, orbital hydroponic module, and orbital ring collider. \nTechnological adjustment: Add multiple composite matrices and corresponding scientific research needs. \nPart n of the technology is unlocked by achieving certain conditions, please pay attention to the description. \nOther adjustments: The mecha fuel tank can only be powered by fuel rods or batteries.",
+        "FRFR": "Planètes :\nLe système natal est personnalisé ; seule la géante varie entre gaz et glace. De petites lunes sans atmosphère, désertiques et de rayon moitié moindre sont ajoutées. Les réserves minières sont rééquilibrées : les graines du jeu de base ne sont plus indicatives. Le charbon disparaît des mondes non organiques ; soufre, acanthite, eaux souterraines et lave profonde sont ajoutées, ainsi que des mers de lave, de méthane et de pétrole. Les caractéristiques indiquent bonus et secrets.\n\nProduction :\nNombreuses recettes refaites, portée électrique et vitesse des machines améliorées. Les centrales thermiques exigent une atmosphère oxygénée (planète végétalisée), sauf avec des barres de combustible. Un arbre complet de fission ajoute centrales, générateurs radio-isotopiques et bombes nucléaires.\n\nAnneaux orbitaux :\nUn arbre technologique relie ascenseurs spatiaux, installations synchrones et anneaux. Ascenseurs, installations, connecteurs et circuits électriques forment une immense structure équatoriale : chantiers spatiaux, fonderies, ports logistiques, hydroponie et collisionneurs.\n\nRecherche :\nNouvelles matrices composites et exigences associées. Certaines technologies se débloquent par des conditions : lisez leurs descriptions.\n\nAutres changements :\nIcarus accepte uniquement des barres de combustible ou des accumulateurs.",
+        "DEDE": "Planeten:\nDas Heimatsystem ist angepasst; nur der Riese variiert zwischen Gas und Eis. Neue kleine, luftlose Wüstenmonde haben den halben Planetenradius. Erzvorräte wurden neu verteilt; ursprüngliche Weltenschlüssel sind nicht mehr vergleichbar. Kohle entfällt auf unbelebten Welten; Schwefel, Akanthit, Grundwasser und tiefe Lava kommen hinzu, ebenso Lava-, Methan- und Ölmeere. Eigenschaften zeigen Boni und Geheimnisse.\n\nProduktion:\nViele Rezepte wurden überarbeitet, Stromreichweite und Maschinengeschwindigkeit erhöht. Wärmekraftwerke brauchen eine sauerstoffhaltige Atmosphäre (Pflanzenbiosphäre), außer bei Brennstäben. Ein vollständiger Spaltungszweig ergänzt Kraftwerke, Radioisotopengeneratoren und Atombomben.\n\nOrbitalringe:\nEin eigener Technologiebaum führt vom Weltraumaufzug über synchrone Einrichtungen zum Ring. Aufzüge, Einrichtungen, Verbinder und Stromkreise bilden eine große äquatoriale Raumstruktur mit Werften, Schmelzstationen, Logistikhäfen, Hydrokultur und Teilchenbeschleunigern.\n\nForschung:\nNeue Verbundmatrizen und Forschungsanforderungen. Manche Technologien erfordern bestimmte Bedingungen; Beschreibungen beachten.\n\nSonstiges:\nIcarus nutzt nur Brennstäbe oder Akkumulatoren.",
+        "JAJP": "惑星調整：\n母星系を専用設計し、巨星がガス型か氷型かだけが変わる。半径が惑星の半分の小衛星を追加し、必ず大気のない不毛な砂漠になる。鉱量も調整され、原版のシードは参考にならない。非有機惑星の石炭を削除し、硫黄鉱・輝銀鉱・地下水・深層溶岩を追加。溶岩・メタン・原油の海と、ボーナスや隠し要素を示す惑星特性も追加する。\n\n生産調整：\n多数のレシピを再設計し、送電範囲や製造速度を強化。火力発電所は燃料棒を除き酸素大気（植物生態系を持つ惑星）が必要。核分裂発電所・放射性同位体発電機・核爆弾を含む核分裂技術ツリーを追加。\n\n星環：\n宇宙エレベーターから同期軌道施設、施設を結ぶ環までの技術ツリーを追加。赤道沿いのエレベーター・軌道施設・接続部品・送電環が巨大宇宙構造物を作る。宇宙造船所、軌道製錬所、物流港、水耕栽培室、星環衝突器などを利用できる。\n\n技術調整：\n複合マトリックスと研究要件を追加。一部技術は条件達成で解放されるため説明を確認すること。\n\nその他：\nメカの燃料室では燃料棒か蓄電池のみ使用できる。"
     },
     {
         "Name": "托钛介绍标题",
@@ -282,7 +282,7 @@
     {
         "Name": "过滤器介绍前字",
         "ZHCN": "制造台新增插件插槽，为选择配方后出现在配方的下方的圆孔\n插件的配方在建筑页的最左下。\n部分配方（比如芯片）需要插入 超高效过滤器 插件才会执行。\n\n可以通过手持插件，摁住ctrl划过制造台批量插入插件",
-        "ENUS": "The manufacturing table has been added with a new plug-in slot, which is the circular hole that appears below the selected recipe.\nThe recipe for the plugin is located at the bottom left corner of the building page.\nSome formulas (such as chips) require the insertion of ultra-high-efficiency filter plugins to execute.\n\nYou can insert plugins in bulk by holding the ctrl key and swiping across the manufacturing table with the handheld plugin",
+        "ENUS": "The manufacturing table has been added with a new plug-in slot, which is the circular hole that appears below the selected recipe.\nThe recipe for the plugin is located at the bottom left corner of the building page.\nSome recipes (such as chips) require the insertion of ultra-high-efficiency filter plugins to execute.\n\nYou can insert plugins in bulk by holding the ctrl key and swiping across the manufacturing table with the handheld plugin",
         "FRFR": "Un emplacement circulaire apparaît sous la recette sélectionnée. Les recettes des modules sont en bas à gauche de la page des bâtiments. Certaines recettes, comme les puces, exigent un filtre ULPA.\n\nTenez un module et maintenez Ctrl en passant sur les machines pour l'insérer en série.",
         "DEDE": "Unter dem gewählten Rezept erscheint ein runder Modulplatz. Modulrezepte stehen unten links auf der Gebäudeseite. Manche Rezepte, etwa Chips, benötigen einen ULPA-Filter.\n\nHalte ein Modul in der Hand und fahre mit gedrückter Strg-Taste über Maschinen, um mehrere auszurüsten.",
         "JAJP": "レシピ選択後、その下に丸いモジュールスロットが現れる。モジュールのレシピは建築ページの左下。一部レシピ（チップなど）は超高性能フィルターが必須。\n\nモジュールを手に持ち、Ctrlを押して製造機をなぞると一括装着できる。"
@@ -4185,11 +4185,11 @@
     },
     {
         "Name": "I欺骗型广播塔",
-        "ZHCN": "根据机械能量计划的相关信息，以及利用黑雾的物质重组器构建信号发射器，模拟数据链路信号，干扰太空黑雾巢穴发射火种的判断，阻止黑雾太空黑雾巢穴向本星系发射火种。\n<color=\"#FD965ECC\">功率充足时，将阻止黑雾太空黑雾巢穴向本星系发射火种，并将摧毁已经在途的火种</color>",
-        "ENUS": "Based on the relevant information from the mechanical energy plan, and utilizing the material recombiner of the black mist to construct a signal transmitter, we simulate data link signals to interfere with the judgment of the black mist nest in space transmitting sparks, thereby preventing the black mist nest in space from transmitting sparks to our galaxy.\n<color=\"#FD965ECC\">When power is sufficient, the system will prevent the Dark Fog space hive from launching tinder towards this galaxy, and it will destroy tinder already in transit</color>",
-        "FRFR": "Un émetteur construit avec les recomposeurs de la Brume noire imite les liaisons du Projet d'énergie mécanique et trompe les ruches sur l'envoi de graines.\n<color=\"#FD965ECC\">Avec assez d'énergie, empêche l'envoi de graines vers ce système et détruit celles déjà en route.</color>",
-        "DEDE": "Ein Sender aus Nebel-Rekombinatoren simuliert Datenverbindungen des mechanischen Energieprojekts und täuscht die Weltraumstöcke.\n<color=\"#FD965ECC\">Bei ausreichender Energie verhindert er Saaten in dieses System und zerstört bereits anfliegende Saaten.</color>",
-        "JAJP": "機械エネルギー計画の情報とダークフォグ物質再構成器で偽信号を送り、ハイブの種子発射判断を妨害する。\n<color=\"#FD965ECC\">十分な電力があれば、この星系への種子発射を阻止し、既に向かう種子も破壊する。</color>"
+        "ZHCN": "根据机械能量计划的相关信息，以及利用黑雾的物质重组器构建信号发射器，模拟数据链路信号，干扰太空黑雾巢穴发射火种的判断，阻止黑雾太空黑雾巢穴向本星系发射火种。\n<color=\"#FD965ECC\">功率充足时，将阻止黑雾太空黑雾巢穴向本星系发射火种，并将摧毁已经在途的火种</color>\n<color=\"#FD965ECC\">建造在拥有完整星环的天枢座上</color>",
+        "ENUS": "Based on the relevant information from the mechanical energy plan, and utilizing the material recombiner of the black mist to construct a signal transmitter, we simulate data link signals to interfere with the judgment of the black mist nest in space transmitting sparks, thereby preventing the black mist nest in space from transmitting sparks to our galaxy.\n<color=\"#FD965ECC\">When power is sufficient, the system will prevent the Dark Fog space hive from launching tinder towards this galaxy, and it will destroy tinder already in transit</color>\n<color=\"#FD965ECC\">Built in the constellation of Tianshu Throne with a complete orbital ring and sufficient power supply</color>",
+        "FRFR": "Un émetteur construit avec les recomposeurs de la Brume noire imite les liaisons du Projet d'énergie mécanique et trompe les ruches sur l'envoi de graines.\n<color=\"#FD965ECC\">Avec assez d'énergie, empêche l'envoi de graines vers ce système et détruit celles déjà en route.</color>\n<color=\"#FD965ECC\">Construit dans la Constellation du pivot avec un anneau d'étoiles complet</color>",
+        "DEDE": "Ein Sender aus Nebel-Rekombinatoren simuliert Datenverbindungen des mechanischen Energieprojekts und täuscht die Weltraumstöcke.\n<color=\"#FD965ECC\">Bei ausreichender Energie verhindert er Saaten in dieses System und zerstört bereits anfliegende Saaten.</color>\n<color=\"#FD965ECC\">Erbaut auf dem Tianshu-Thron, der über einen vollständigen Orbitalring verfügt.</color>",
+        "JAJP": "機械エネルギー計画の情報とダークフォグ物質再構成器で偽信号を送り、ハイブの種子発射判断を妨害する。\n<color=\"#FD965ECC\">十分な電力があれば、この星系への種子発射を阻止し、既に向かう種子も破壊する。</color>\n<color=\"#FD965ECC\">完全な星環を持つ天枢座に建てられた</color>"
     },
     {
         "Name": "I大型采矿机",
@@ -7249,11 +7249,11 @@
     },
     {
         "Name": "星环解锁",
-        "ZHCN": "当轨道连接组件建造成环时，解锁星环共享空间。\n详情请阅星环说明书",
-        "ENUS": "When the track connection components are built into a ring, the shared space of the orbital ring is unlocked. \nFor details, please refer to the Orbital Ring manual",
-        "FRFR": "Un anneau complet de connecteurs débloque le stockage partagé.\nConsultez le manuel des anneaux.",
-        "DEDE": "Ein geschlossener Verbinderring schaltet das gemeinsame Lager frei.\nSiehe Orbitalring-Handbuch.",
-        "JAJP": "接続部品を一周させると共有倉庫を解放する。\n詳細は星環説明書を参照。"
+        "ZHCN": "当轨道连接组件建造成环时，解锁星环共享空间。\n详情请阅g键教程中的星环说明",
+        "ENUS": "When the Orbital Connection Components are built into a ring, the shared space of the orbital ring is unlocked. \nFor details, please refer to the orbital ring instructions in the G-key tutorial",
+        "FRFR": "Déverrouillez l'espace partagé starring lorsque les composants de connexion orbitale sont construits en anneaux.\nVoir les instructions de Star Ring dans le tutoriel G Key pour plus de détails",
+        "DEDE": "Wenn die Orbitalverbindungskomponente in einen Ring aufgebaut ist, entsperren Sie den Stellring-gemeinsamen Raum.\nWeitere Informationen finden Sie im G-Tasten-Tutorial",
+        "JAJP": "トラック接続コンポーネントがリングに構築されると、スターリング共有スペースがロック解除されます。\n詳細は、gキーチュートリアルのスターリングの説明を参照してください"
     },
     {
         "Name": "引力发生装置",
@@ -8342,6 +8342,46 @@
         "FRFR": "Serveur",
         "DEDE": "Server",
         "JAJP": "サーバー"
+    },
+    {
+        "Name": "全功率发电",
+        "ZHCN": "全功率发电",
+        "ENUS": "Full Power",
+        "FRFR": "Pleine puissance",
+        "DEDE": "Vollstärkte Stromerzeugung",
+        "JAJP": "フルパワー"
+    },
+    {
+        "Name": "插件",
+        "ZHCN": "插件",
+        "ENUS": "Plugins",
+        "FRFR": "Plugins",
+        "DEDE": "Plugins",
+        "JAJP": "プラグイン"
+    },
+    {
+        "Name": "拆除插件",
+        "ZHCN": "拆除插件",
+        "ENUS": "Remove plugins",
+        "FRFR": "Retirer les modules",
+        "DEDE": "Module ausbauen",
+        "JAJP": "プラグインを取り外す"
+    },
+    {
+        "Name": "升级插件",
+        "ZHCN": "升级插件",
+        "ENUS": "Upgrade plugins",
+        "FRFR": "Améliorer les modules",
+        "DEDE": "Module aufwerten",
+        "JAJP": "プラグインをアップグレード"
+    },
+    {
+        "Name": "降级插件",
+        "ZHCN": "降级插件",
+        "ENUS": "Downgrade plugins",
+        "FRFR": "Rétrograder les modules",
+        "DEDE": "Module abwerten",
+        "JAJP": "プラグインをダウングレード"
     },
     {
         "Name": "B背包化学燃料棒不足",
