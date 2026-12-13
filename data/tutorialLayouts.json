@@ -1,0 +1,14 @@
+[
+    {
+        "LayoutFileName": "orbitalring-tutorials-31",
+        "Layout": "{$Text|fontsize=16;linespacing=1.1;textalignment=0,1;color=#FFFFFF52;material=UI/Materials/widget-text-alpha-5x-thick;margins=20,20,20,30}\n{TITLE}\n{$Text|fontsize=14;linespacing=1.1;textalignment=0,1;color=#FFFFFF52;material=UI/Materials/widget-text-alpha-5x-thick;margins=20,20,20,20}\n{BODY}\n{$Image|sprite=Assets/texpack/tutorial/icon;size=256,256;margins=20,20,20,20}\n"
+    },
+    {
+        "LayoutFileName": "orbitalring-tutorials-33",
+        "Layout": "{$Text|fontsize=16;linespacing=1.1;textalignment=0,1;color=#FFFFFF52;material=UI/Materials/widget-text-alpha-5x-thick;margins=20,20,20,30}\n{TITLE}\n{$Text|fontsize=14;linespacing=1.1;textalignment=0,1;color=#FFFFFF52;material=UI/Materials/widget-text-alpha-5x-thick;margins=20,20,20,20}\n{BODY}\n{$Image|sprite=Assets/texpack/tutorial/插件1;size=400,292;margins=20,20,0,20}\n{$Image|sprite=Assets/texpack/tutorial/插件4;size=394,163;margins=0,20,20,20}\n{$Image|sprite=Assets/texpack/tutorial/插件2;size=512,385;margins=20,20,20,20}\n{$Image|sprite=Assets/texpack/tutorial/插件3;size=373,93;margins=20,20,20,20}\n"
+    },
+    {
+        "LayoutFileName": "orbitalring-tutorials-38",
+        "Layout": "{$Text|fontsize=16;linespacing=1.1;textalignment=0,1;color=#FFFFFF52;material=UI/Materials/widget-text-alpha-5x-thick;margins=20,20,20,30}\n{TITLE}\n{$Text|fontsize=14;linespacing=1.1;textalignment=0,1;color=#FFFFFF52;material=UI/Materials/widget-text-alpha-5x-thick;margins=20,20,20,20}\n{BODY}\n{$Image|sprite=Assets/texpack/tutorial/星环说明2;size=256,217;margins=20,20,20,20}\n{$Text|fontsize=14;linespacing=1.1;textalignment=0,1;color=#FFFFFF52;material=UI/Materials/widget-text-alpha-5x-thick;margins=20,20,20,20}\n{BODY2}\n{$Image|sprite=Assets/texpack/tutorial/星环说明3;size=700,375;margins=20,20,0,20}\n{$Image|sprite=Assets/texpack/tutorial/星环说明4;size=700,355;margins=0,20,20,20}\n{$Text|fontsize=14;linespacing=1.1;textalignment=0,1;color=#FFFFFF52;material=UI/Materials/widget-text-alpha-5x-thick;margins=20,20,20,20}\n{BODY3}\n{$Image|sprite=Assets/texpack/tutorial/星环说明5;size=664,256;margins=20,20,20,20}\n"
+    }
+]

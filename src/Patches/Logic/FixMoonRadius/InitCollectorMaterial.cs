@@ -8,6 +8,14 @@ namespace ProjectOrbitalRing.Patches.Logic.FixMoonRadius
     // special thanks for https://github.com/Touhma/DSP_Galactic_Scale/Scripts/Patches/FactoryModel/InitCollectorMaterial.cs
     public class PatchOnFactoryModel
     {
+        // GalacticScale 自己也有同名的 InitMaterial 前缀（同样按 realRadius 调整大矿机顶点），
+        // 两边同时生效会把顶点偏移叠加两次，所以 GS 在场时让给 GS。
+        [HarmonyPrepare]
+        public static bool Prepare()
+        {
+            return !ProjectOrbitalRing.GalacticScale2Compatibility;
+        }
+
         private static Vector3[][] originalMk2MinerEffectVertices;
 
         [HarmonyPrefix]

@@ -70,6 +70,9 @@
 
   <ItemGroup>
     <EmbeddedResource Include="assets\sprite\*.png" />
+    <EmbeddedResource Include="assets\sprite\tutorial\*.png">
+      <LogicalName>ProjectOrbitalRing.assets.sprite.tutorial.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="assets\texture\*.png" Exclude="assets\texture\orbital-brace-mount-normal.png" />
     <EmbeddedResource Include="data\*.json" />
     <EmbeddedResource Include="assets\models\orbital-track-models" />

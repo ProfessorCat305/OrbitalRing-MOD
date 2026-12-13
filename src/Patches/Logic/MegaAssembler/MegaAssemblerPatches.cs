@@ -203,8 +203,7 @@ namespace ProjectOrbitalRing.Patches.Logic.MegaAssembler
 
             if (factory.entityPool[__instance.entityId].protoId == ProtoID.I量子化工厂 && __instance.replicating)
             {
-                __instance.extraTime += (int)(power * __instance.extraSpeed)
-                                      + (int)(power * __instance.speedOverride * __instance.recipeExecuteData.extraTimeSpend / __instance.recipeExecuteData.timeSpend);
+                __instance.extraTime += (int)(power * __instance.speedOverride * __instance.recipeExecuteData.extraTimeSpend / __instance.recipeExecuteData.timeSpend);
             }
             //if (factory.entityPool[__instance.entityId].protoId == 6501 && __instance.replicating)
             //{
@@ -213,8 +212,7 @@ namespace ProjectOrbitalRing.Patches.Logic.MegaAssembler
             //}
 
             if (factory.entityPool[__instance.entityId].protoId == ProtoID.I低温工厂 && __instance.replicating) {
-                __instance.extraTime += (int)(power * __instance.extraSpeed)
-                                      + (int)(power * __instance.speedOverride * __instance.recipeExecuteData.extraTimeSpend / (__instance.recipeExecuteData.timeSpend * 4));
+                __instance.extraTime += (int)(power * __instance.speedOverride * __instance.recipeExecuteData.extraTimeSpend / (__instance.recipeExecuteData.timeSpend * 4));
             }
 
             // 水培舱的玻璃球复用化工厂的玻璃/液体 Shader。

@@ -1,4 +1,5 @@
 ﻿using HarmonyLib;
+using UnityEngine;
 using ProjectOrbitalRing.Utils;
 
 // ReSharper disable InconsistentNaming
@@ -18,9 +19,14 @@ namespace ProjectOrbitalRing.Patches.UI
             if (tankComponent.id != tankId) return;
 
             int fluidId = tankComponent.fluidId;
+            if (fluidId == 6201 || fluidId == 7705) {
+                __instance.exchangeAndColoring(Color.white);
+                return;
+            }
 
-            if (IconDescUtils.IconDescs.TryGetValue(fluidId, out IconDescUtils.ModIconDesc value))
+            if (IconDescUtils.IconDescs.TryGetValue(fluidId, out IconDescUtils.ModIconDesc value)) {
                 __instance.exchangeAndColoring(value.Color);
+            }
         }
     }
 }

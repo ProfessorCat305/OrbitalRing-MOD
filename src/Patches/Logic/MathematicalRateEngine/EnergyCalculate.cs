@@ -91,7 +91,7 @@ namespace ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine
                         var mmType = Type.GetType("MoreMegaStructure.MoreMegaStructure, MoreMegaStructure");
                         var starMegaType = mmType?.GetField("StarMegaStructureType")?.GetValue(null) as int[];
                         if (starMegaType?[star.index] != 0) {
-                            return; // 如果是巨构类型，则不修改
+                            continue; // 如果是巨构类型，则不修改
                         }
                     } catch (Exception ex) {
                     }

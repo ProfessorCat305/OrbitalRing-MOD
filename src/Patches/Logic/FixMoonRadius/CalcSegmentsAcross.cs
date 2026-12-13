@@ -4,8 +4,32 @@ using UnityEngine;
 
 namespace ProjectOrbitalRing.Patches.Logic.FixMoonRadius
 {
+    // 网格经度分段数的唯一权威来源必须是原版 PlanetGrid.segmentTable：
+    // PlatformSystem（地基网格 reformOffsets / GetReformIndexForSegment）、
+    // 地形着色器（_SegmentTable 贴图）以及存档里已经写好的 reformOffsets 全都是按这张表来的。
+    //
+    // 之前这里沿用了 GalacticScale 的 LUT Rework（keyedLUTs）去覆盖
+    // PlanetGrid.DetermineLongitudeSegmentCount。那个 LUT 是在“planet.radius 固定 200、只改
+    // realRadius”的 GS 模型下算出来的：segment 200 时它恰好和原版表完全一致，所以半径 200 的
+    // 星球看不出问题；但本 mod 的小卫星是真的把 radius 改成 100，此时 LUT 算出来的经度分段
+    // （例如纬度 28.8° 处 84）和原版表（80）对不上，于是：
+    //   · 地基刷子用 PlanetGrid 的分段数算位置（地形整平在这里）；
+    //   · 地基格子/高亮/存档数据却按 PlatformSystem 的分段数取下标（地基显示在那里）；
+    // 两者在纬向偏差最多接近一整格，表现就是地基实际建造位置和鼠标指向的地面位置错位。
+    // r=100 卫星上 25 个纬度带里有 14 个对不上，所以错位非常明显。
+    //
+    // 本 mod 的星球半径就是真实半径，原版 segmentTable 本身会随 segment（=半径）缩放，
+    // 不需要 GS 那套 LUT；去掉覆盖后三处自动一致，且不会改动存档里已有的 reformOffsets。
+    // GS 装载时它自己会同时替换 PlanetGrid / PlatformSystem / UI 贴图，这里必须让路，
+    // 否则两个 prefix 的先后顺序不同还会再制造一次不一致。
     public partial class PatchOnPlanetGrid
     {
+        [HarmonyPrepare]
+        public static bool Prepare()
+        {
+            return !ProjectOrbitalRing.GalacticScale2Compatibility;
+        }
+
         [HarmonyPrefix]
         [HarmonyPatch(typeof(PlanetGrid), "CalcSegmentsAcross")]
         public static bool CalcSegmentsAcross(PlanetGrid __instance, Vector3 posR, Vector3 posA, Vector3 posB, ref float __result)

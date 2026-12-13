@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using UnityEngine;
@@ -23,7 +23,7 @@ namespace ProjectOrbitalRing.Utils
         {
             if (Cache.TryGetValue(name, out var cached)) return cached;
 
-            using (var stream = Assembly.GetManifestResourceStream($"ProjectOrbitalRing.assets.{type}.{name}.png")) {
+            using (var stream = Assembly.GetManifestResourceStream($"ProjectOrbitalRing.assets.{type}.{name.Replace('/', '.')}.png")) {
                 if (stream == null) {
                     LogError($"Could not find texture for {name}");
                     return null;
@@ -82,6 +82,7 @@ namespace ProjectOrbitalRing.Utils
         internal static Sprite GetSprite(string name, int? width = null, int? height = null)
         {
             if (!Cache.TryGetValue(name, out var texture)) texture = GetTexture(name, "sprite");
+            if (texture == null) return null;
 
             return Sprite.Create(texture, new Rect(0, 0, width ?? texture.width, height ?? texture.height), new Vector2(0.5f, 0.5f));
         }

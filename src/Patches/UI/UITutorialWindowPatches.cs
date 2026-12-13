@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Reflection.Emit;
 using HarmonyLib;
 using ProjectOrbitalRing.Utils;
@@ -70,18 +70,39 @@ namespace ProjectOrbitalRing.Patches
 
         public static string GetOrbitalRingLayoutStr(TutorialProto proto)
         {
+            string protoName = proto.Name;
+
+            if (!protoName.EndsWith("标题")) return string.Empty;
+
+            string bodyKey = protoName.Replace("标题", "前字");
+            string title = protoName.TranslateFromJson();
+            string body = bodyKey.TranslateFromJson();
+            string template = TutorialLayoutStore.Get(proto.LayoutFileName);
+
+            if (!string.IsNullOrEmpty(template)) {
+                string layout = template
+                   .Replace("{TITLE}", title)
+                   .Replace("{BODY}", body);
+
+                // {BODY2}、{BODY3}... 对应“前字2”“前字3”...，用于把图片插到段落之间。
+                for (int i = 2; i <= 9; i++) {
+                    string placeholder = $"{{BODY{i}}}";
+                    if (!layout.Contains(placeholder)) continue;
+
+                    string paragraphKey = protoName.Replace("标题", $"前字{i}");
+                    layout = layout.Replace(placeholder, paragraphKey.TranslateFromJson());
+                }
+
+                return layout;
+            }
+
             const string preText =
                 "{$Text|fontsize=16;linespacing=1.1;textalignment=0,1;color=#FFFFFF52;material=UI/Materials/widget-text-alpha-5x-thick;margins=20,20,20,30}\n";
 
             const string postText =
                 "{$Text|fontsize=14;linespacing=1.1;textalignment=0,1;color=#FFFFFF52;material=UI/Materials/widget-text-alpha-5x-thick;margins=20,20,20,20}\n";
 
-            string protoName = proto.Name;
-
-            if (!protoName.EndsWith("标题")) return string.Empty;
-
-            var text = protoName.Replace("标题", "前字");
-            return $"{preText}{protoName.TranslateFromJson()}{postText}{text.TranslateFromJson()}";
+            return $"{preText}{title}{postText}{body}";
         }
     }
 }

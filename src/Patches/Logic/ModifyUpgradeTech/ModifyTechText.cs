@@ -3,11 +3,13 @@ using HarmonyLib;
 using ProjectOrbitalRing.Utils;
 
 namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech {
-    internal class ModifyTechText {
+    internal class ModifyTechText
+    {
         [HarmonyPostfix]
         [HarmonyPatch(typeof(TechProto), nameof(TechProto.UnlockFunctionText))]
         public static void TechProto_UnlockFunctionText_Postfix(TechProto __instance, ref string __result,
-            StringBuilder sb) {
+            StringBuilder sb)
+        {
             switch (__instance.ID) {
                 case 2702:
                 case 2703:
@@ -119,6 +121,14 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech {
                     __result += text;
                 }
             }
+        }
+
+        [HarmonyPatch(typeof(UIResearchResultWindow), nameof(UIResearchResultWindow.SetTechId))]
+        [HarmonyPrefix]
+        public static void UIResearchResultWindow_SetTechId_Prefix(UIResearchResultWindow __instance, int _techId)
+        {
+            // 开启换行
+            __instance.functionText.horizontalOverflow = UnityEngine.HorizontalWrapMode.Wrap;
         }
     }
 }

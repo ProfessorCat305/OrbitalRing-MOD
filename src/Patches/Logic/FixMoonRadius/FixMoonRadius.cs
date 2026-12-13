@@ -21,12 +21,20 @@ namespace ProjectOrbitalRing.Patches.Logic.FixMoonRadius
                 original.Name == nameof(EnemyUnitComponent.RunBehavior_Engage_GGuardian);
         }
 
+        // 原版 GetModPlane 把「0 海拔基准面」写死成 20020 = (200 + 0.2) * 100，
+        // 即半径 200 星球的海拔 0（heightData 的单位是 1/100 世界单位）。
+        // 本 mod 的卫星半径和 precision 都是 100，0 海拔基准面应当是 (100 + 0.2) * 100 = 10020。
+        // 这里原来减的是 10010，算出来是 10010，会让所有地基比 0 海拔低 0.1 个世界单位：
+        // 地形网格、建筑落地高度（QueryModifiedHeight）都取这个值，于是地基和地面之间
+        // 会多出一个 0.1 的台阶/下沉。10020 - 20020 = -10000，应减 10000。
         [HarmonyPostfix]
         [HarmonyPatch(typeof(PlanetRawData), "GetModPlane")]
         public static void GetModPlanePatch(ref PlanetRawData __instance, ref short __result)
         {
+            // precision 与星球半径一致：原版 200，mod 小卫星 100。
+            // 其它精度（气巨 64 等）保持原版行为，不做改动。
             if (__instance.precision == 100)
-                __result -= 10010;
+                __result = (short)(__result - 10000);
         }
 
         [HarmonyPostfix]

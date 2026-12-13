@@ -43,8 +43,8 @@ namespace ProjectOrbitalRing.Patches.UI
                 }
                 _tabs.Add(component);
             }
-            __instance.typeButton2.transform.localPosition = new Vector3((index + 1) * 70 - 54, -40, 0);
-            __instance.typeButton3.transform.localPosition = new Vector3((index + 2) * 70 - 54, -40, 0);
+            //__instance.typeButton2.transform.localPosition = new Vector3((index + 1) * 70 - 54, -40, 0);
+            //__instance.typeButton3.transform.localPosition = new Vector3((index + 2) * 70 - 54, -40, 0);
         }
 
         [HarmonyPatch(typeof(UILootFilter), nameof(UILootFilter.OnTypeButtonClick))]
@@ -239,6 +239,22 @@ namespace ProjectOrbitalRing.Patches.UI
         public static void RefreshWindow_Postfix(UILootFilter __instance)
         {
             //__instance.contentTrans.sizeDelta = __instance.currentType == 1 ? new Vector2(644f, 414f) : new Vector2(782f, 322f);
+            int index = 1;
+            if (__instance.currentType == 2) {
+                foreach (UITabButton tabButton in _tabs) {
+                    ((RectTransform)tabButton.transform).anchoredPosition = new Vector2((index + 1) * 70 - 54, -104f);
+                    index++;
+                }
+                ((RectTransform)__instance.typeButton2.transform).anchoredPosition = new Vector2((index + 1) * 70 - 54, -72f);
+                ((RectTransform)__instance.typeButton3.transform).anchoredPosition = new Vector2((index + 2) * 70 - 54, -72f);
+            } else {
+                foreach (UITabButton tabButton in _tabs) {
+                    ((RectTransform)tabButton.transform).anchoredPosition = new Vector2((index + 1) * 70 - 54, -72f);
+                    index++;
+                }
+                ((RectTransform)__instance.typeButton2.transform).anchoredPosition = new Vector2((index + 1) * 70 - 54, -40f);
+                ((RectTransform)__instance.typeButton3.transform).anchoredPosition = new Vector2((index + 2) * 70 - 54, -40f);
+            }
 
             bool show = !__instance.showDropOnly;
 
