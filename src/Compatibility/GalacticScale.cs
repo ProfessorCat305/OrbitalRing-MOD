@@ -5,6 +5,8 @@ using System.Reflection;
 using System.Reflection.Emit;
 using BepInEx.Bootstrap;
 using GalacticScale;
+using GSSerializer;
+using GSSerializer.Internal;
 using HarmonyLib;
 using ProjectOrbitalRing.Patches.Logic;
 using ProjectOrbitalRing.Patches.Logic.AddVein;
@@ -49,7 +51,9 @@ namespace ProjectOrbitalRing.Compatibility
             GSVeinType.insaneVeinTypes[EVeinType.Ice] = "Water";
             GSVeinType.insaneVeinTypes[EVeinType.IronPyrite] = "IronPyrite";
 
-            HarmonyPatch.Patch(AccessTools.Method(assembly.GetType("GalacticScale.GS2"), "SetPlanetTheme"), null,
+            PatchEmptyVeinTypes();
+
+            HarmonyPatch.Patch(GetSetPlanetThemeMethod(), null,
                 new HarmonyMethod(typeof(GalacticScale), nameof(SetPlanetTheme_Postfix)),
                 new HarmonyMethod(typeof(GalacticScale), nameof(SetPlanetTheme_Transpiler)));
 
@@ -107,8 +111,8 @@ namespace ProjectOrbitalRing.Compatibility
             HarmonyPatch.Patch(AccessTools.Method(typeof(GameData), nameof(GameData.Import)), null,
                 new HarmonyMethod(typeof(GalacticScale), nameof(GameData_Import_Postfix)));
 
-            MethodInfo OnPlanetDataSet7Prefix =
-                AccessTools.Method(assembly.GetType("GalacticScale.PatchOnUIPlanetDetail"), "OnPlanetDataSet7Prefix");
+            MethodInfo OnPlanetDataSet7Prefix = assembly.GetType("GalacticScale.PatchOnUIPlanetDetail")?.GetMethod(
+                "OnPlanetDataSet7Prefix", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
 
             if (OnPlanetDataSet7Prefix != null)
             {
@@ -244,24 +248,72 @@ namespace ProjectOrbitalRing.Compatibility
                 new HarmonyMethod(typeof(GalacticScaleGalaxy), nameof(GalacticScaleGalaxy.SelectPlanetThemes_Transpiler)));
         }
 
+        private static void PatchEmptyVeinTypes()
+        {
+            // GS can fix new saves and legacy reads independently.
+            var serializer = new fsSerializer();
+            var sample = new GSVeinTypes { new GSVeinType(EVeinType.Diamond) { rare = true } };
+            if (serializer.TrySerialize(sample, out var data).Succeeded && data.IsList && data.AsList.Exists(IsEmptyVeinType))
+            {
+                HarmonyPatch.Patch(AccessTools.Method(typeof(fsIEnumerableConverter), nameof(fsIEnumerableConverter.TrySerialize),
+                        new[] { typeof(object), typeof(fsData).MakeByRefType(), typeof(Type) }),
+                    postfix: new HarmonyMethod(typeof(GalacticScale), nameof(FilterSerializedVeinTypes)));
+            }
+
+            var legacy = fsData.CreateList();
+            legacy.AsList.Add(fsData.CreateDictionary());
+            var types = new GSVeinTypes();
+            var result = serializer.TryDeserialize(legacy, ref types);
+            if (result.Failed || result.HasWarnings)
+            {
+                HarmonyPatch.Patch(AccessTools.Method(typeof(fsIEnumerableConverter), nameof(fsIEnumerableConverter.TryDeserialize),
+                        new[] { typeof(fsData), typeof(object).MakeByRefType(), typeof(Type) }),
+                    prefix: new HarmonyMethod(typeof(GalacticScale), nameof(SkipEmptyVeinTypes)));
+            }
+        }
+
+        private static bool IsEmptyVeinType(fsData entry) => entry?.IsDictionary == true && entry.AsDictionary.Count == 0;
+
+        private static void FilterSerializedVeinTypes(fsData serialized, Type storageType)
+        {
+            SkipEmptyVeinTypes(serialized, storageType);
+        }
+
+        private static void SkipEmptyVeinTypes(fsData data, Type storageType)
+        {
+            if (storageType == typeof(GSVeinTypes) && data?.IsList == true)
+            {
+                data.AsList.RemoveAll(IsEmptyVeinType);
+            }
+        }
+
+        private static MethodInfo GetSetPlanetThemeMethod()
+        {
+            // GS 2.81.7 calls the three-argument implementation directly from CreatePlanet.
+            const BindingFlags flags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+            return typeof(GS2).GetMethod("SetPlanetTheme", flags, null,
+                       new[] { typeof(PlanetData), typeof(GSPlanet), typeof(GSTheme) }, null)
+                ?? typeof(GS2).GetMethod("SetPlanetTheme", flags, null,
+                       new[] { typeof(PlanetData), typeof(GSPlanet) }, null)
+                ?? throw new MissingMethodException(typeof(GS2).FullName, "SetPlanetTheme");
+        }
+
         public static IEnumerable<CodeInstruction> SetPlanetTheme_Transpiler(IEnumerable<CodeInstruction> instructions)
         {
-            var matcher = new CodeMatcher(instructions);
+            var matcher = new CodeMatcher(instructions).MatchForward(false,
+                new CodeMatch(instruction => instruction.IsLdarg(0)),
+                new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(PlanetData), nameof(PlanetData.type))),
+                new CodeMatch(instruction => instruction.LoadsConstant((int)EPlanetType.Gas)),
+                new CodeMatch(instruction => instruction.opcode == OpCodes.Ceq ||
+                    instruction.opcode == OpCodes.Beq || instruction.opcode == OpCodes.Beq_S ||
+                    instruction.opcode == OpCodes.Bne_Un || instruction.opcode == OpCodes.Bne_Un_S));
+            if (matcher.IsInvalid)
+            {
+                throw new InvalidOperationException("GS SetPlanetTheme gas check was not found.");
+            }
 
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(PlanetData), nameof(PlanetData.type))),
-                new CodeMatch(OpCodes.Ldc_I4_5));
-            matcher.Advance(-1);
-            matcher.SetAndAdvance(OpCodes.Nop, null);
-            matcher.SetAndAdvance(OpCodes.Nop, null);
-            matcher.SetAndAdvance(OpCodes.Nop, null);
-            matcher.SetAndAdvance(OpCodes.Nop, null);
-            matcher.SetAndAdvance(OpCodes.Nop, null);
-            matcher.SetAndAdvance(OpCodes.Nop, null);
-            matcher.SetAndAdvance(OpCodes.Nop, null);
-            matcher.SetAndAdvance(OpCodes.Nop, null);
-            matcher.SetAndAdvance(OpCodes.Nop, null);
-            matcher.SetAndAdvance(OpCodes.Nop, null);
-
+            // Compare the type with itself so every planet initializes its gas arrays.
+            matcher.Advance(2).SetAndAdvance(OpCodes.Dup, null);
             return matcher.InstructionEnumeration();
         }
 
@@ -616,31 +668,57 @@ namespace ProjectOrbitalRing.Compatibility
 
         public static IEnumerable<CodeInstruction> OnStarDataSet_ChangeVeinData_Transpiler(IEnumerable<CodeInstruction> instructions)
         {
-            var matcher = new CodeMatcher(instructions);
+            var matcher = new CodeMatcher(instructions).MatchForward(false,
+                new CodeMatch(instruction => instruction.IsLdloc()),
+                new CodeMatch(instruction => instruction.LoadsConstant(15)),
+                new CodeMatch(instruction => instruction.opcode == OpCodes.Clt ||
+                    instruction.opcode == OpCodes.Blt || instruction.opcode == OpCodes.Blt_S));
+            if (matcher.IsInvalid || !(matcher.Operand is LocalBuilder index))
+            {
+                throw new InvalidOperationException("GS OnStarDataSet2 vein loop was not found.");
+            }
 
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7), new CodeMatch(OpCodes.Clt));
+            var highlight = AccessTools.Method(typeof(AddVeinPatches),
+                nameof(AddVeinPatches.OnStarDataSet_ChangeVeinData_HighlightPatches));
+            var codes = matcher.Instructions();
+            int comparisons = 0;
+            for (int i = 1; i < matcher.Pos - 1; i++)
+            {
+                if (!codes[i - 1].IsLdloc(index) || !codes[i].LoadsConstant(7))
+                {
+                    continue;
+                }
 
-            matcher.Advance(1).SetInstructionAndAdvance(new CodeInstruction(OpCodes.Call,
-                    AccessTools.Method(typeof(AddVeinPatches), nameof(AddVeinPatches.OnStarDataSet_ChangeVeinData_HighlightPatches))))
-               .SetOpcodeAndAdvance(OpCodes.Nop);
+                var comparison = codes[i + 1];
+                if (comparison.opcode == OpCodes.Clt)
+                {
+                    comparison.opcode = OpCodes.Nop;
+                }
+                else if (comparison.opcode == OpCodes.Bge || comparison.opcode == OpCodes.Bge_S)
+                {
+                    comparison.opcode = OpCodes.Brfalse;
+                }
+                else
+                {
+                    continue;
+                }
 
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7), new CodeMatch(OpCodes.Clt));
+                codes[i].opcode = OpCodes.Call;
+                codes[i].operand = highlight;
+                comparisons++;
+            }
+            if (comparisons != 2)
+            {
+                throw new InvalidOperationException("Unexpected GS OnStarDataSet2 vein highlight checks.");
+            }
 
-            matcher.Advance(1).SetInstructionAndAdvance(new CodeInstruction(OpCodes.Call,
-                    AccessTools.Method(typeof(AddVeinPatches), nameof(AddVeinPatches.OnStarDataSet_ChangeVeinData_HighlightPatches))))
-               .SetOpcodeAndAdvance(OpCodes.Nop);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)15),
-                new CodeMatch(OpCodes.Clt));
-
-            object index = matcher.Operand;
-
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index),
-                new CodeInstruction(OpCodes.Call,
-                    AccessTools.Method(typeof(AddVeinPatches), nameof(AddVeinPatches.OnStarDataSet_ChangeVeinData_IndexPatches))),
-                new CodeInstruction(OpCodes.Stloc_S, index));
-
-            matcher.Advance(1).SetOperandAndAdvance(AddVeinPatches.VeinTypeCount);
+            // The loop test and the next iteration must use the same remapped vein index.
+            matcher.Advance(1).InsertAndAdvance(
+                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(AddVeinPatches),
+                    nameof(AddVeinPatches.OnStarDataSet_ChangeVeinData_IndexPatches))),
+                new CodeInstruction(OpCodes.Dup),
+                new CodeInstruction(OpCodes.Stloc, index));
+            matcher.SetAndAdvance(OpCodes.Ldc_I4_S, AddVeinPatches.VeinTypeCount);
 
             return matcher.InstructionEnumeration();
         }
