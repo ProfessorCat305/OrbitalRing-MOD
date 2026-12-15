@@ -92,6 +92,8 @@ namespace ProjectOrbitalRing
         #region Configs
 
             var mod = DspCore.Bind(this);
+            mod.ClaimExclusiveDomain(ExclusiveDomains.VanillaOverhaul,
+                "ProjectOrbitalRing total overhaul of vanilla items, recipes, planets, and tech tree");
             RegisterStrings();
             StructuralTrackPolicy.Configure(mod.OptionsSection("Orbital tracks", MODNAME));
             RemodelSettings.Configure(mod.OptionsSection("Remodels", MODNAME));
