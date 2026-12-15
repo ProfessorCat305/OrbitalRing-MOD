@@ -1,5 +1,6 @@
 ﻿using HarmonyLib;
 using ProjectOrbitalRing.Patches.Logic.PlanetFocus;
+using ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine;
 using System;
 using System.Collections.Generic;
 using static ProjectOrbitalRing.Patches.Logic.OrbitalRing.EquatorRing;
@@ -469,7 +470,7 @@ namespace ProjectOrbitalRing.Patches.Logic.OrbitalRing
 
         [HarmonyPatch(typeof(EjectorComponent), nameof(EjectorComponent.InternalUpdate))]
         [HarmonyPostfix]
-        public static void EjectorComponent_InternalUpdate_Patch(ref EjectorComponent __instance, long tick)
+        public static void EjectorComponent_InternalUpdate_Patch(ref EjectorComponent __instance, long tick, DysonSwarm swarm)
         {
             int num = (int)Math.Round((double)(tick % 60));
             if (num != __instance.id % 60) {
@@ -484,6 +485,7 @@ namespace ProjectOrbitalRing.Patches.Logic.OrbitalRing
                     var pair = planetOrbitalRingData.Rings[ringId].GetPair(i);
                     if (pair.stationType == StationType.EjectorCore) {
                         if (pair.OrbitalCorePoolId == __instance.id) {
+                            if (!SiloAndEjector.CanRefill(swarm, ref __instance)) return;
                             ref Dictionary<int, int[]> storageItem = ref planetOrbitalRingData.Rings[ringId].orbitalRingStorage.storageItem;
                             if (__instance.bulletCount == 0) {
                                 if (__instance.bulletId == 1803 && storageItem.ContainsKey(1804)) {

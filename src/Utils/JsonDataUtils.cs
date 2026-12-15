@@ -40,7 +40,8 @@ namespace ProjectOrbitalRing.Utils
             }
 
             foreach (RecipeProtoJson json in GetJsonContent<RecipeProtoJson>("recipes")) {
-                if (MoreMegaStructureCompatibility && json.ID >= 530 && json.ID <= 550) continue;
+                // 仅共享 530–536。奇点矩阵和有机晶体仍需占用星环固定编号 544、550。
+                if (MoreMegaStructureCompatibility && json.ID >= 530 && json.ID <= 536) continue;
                 json.GridIndex = GetTableID(json.GridIndex);
                 RecipeProto recipe = LDB.recipes.Select(json.ID);
                 if (recipe == null) recipe = data.RegisterRecipe(json.ToProto());

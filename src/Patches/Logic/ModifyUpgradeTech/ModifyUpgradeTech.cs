@@ -889,45 +889,33 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
         [HarmonyPostfix]
         public static void DysonSphere_GameTickPatch(DysonSphere __instance)
         {
-            if (__instance.starData.type == EStarType.BlackHole) {
-                if (ProjectOrbitalRing.MoreMegaStructureCompatibility) {
-                    try {
-                        // 使用反射动态获取类型
-                        var mmType = Type.GetType("MoreMegaStructure.MoreMegaStructure, MoreMegaStructure");
-                        var starMegaType = mmType?.GetField("StarMegaStructureType")?.GetValue(null) as int[];
-
-                        if (starMegaType?[__instance.starData.index] != 0) {
-                            return; // 如果是更多巨构mod的其他巨构，则跳过数学率引擎的处理
-                        }
-                    } catch (Exception ex) {
-                    }
-                }
+            if (EnergyCalculate.IsEngine(__instance?.starData) && GameMain.history != null) {
                 long DysonEnergy = (__instance.energyGenCurrentTick - __instance.energyReqCurrentTick);
                 if (!GameMain.history.TechUnlocked(1952)) {
                     if (DysonEnergy > 80000000) {
                         GameMain.history.UnlockTech(1952); // 解锁穿透现实，2阶
                     }
-                } else if (LDB.techs.Select(1934).IsHiddenTech == true) {
+                } else if (LDB.techs?.Select(1934) is { IsHiddenTech: true } tech1934) {
                     if (DysonEnergy > 90000000) {
-                        LDB.techs.Select(1934).IsHiddenTech = false; // 解除坐标引擎的隐藏状态
+                        tech1934.IsHiddenTech = false; // 解除坐标引擎的隐藏状态
                     }
-                } else if (LDB.techs.Select(1959).IsHiddenTech == true) {
+                } else if (LDB.techs?.Select(1959) is { IsHiddenTech: true } tech1959) {
                     if (DysonEnergy > 90000000) {
-                        LDB.techs.Select(1959).IsHiddenTech = false; // 解除开弦修正的隐藏状态
+                        tech1959.IsHiddenTech = false; // 解除开弦修正的隐藏状态
                     }
-                } else if (LDB.techs.Select(1987).IsHiddenTech == true) {
+                } else if (LDB.techs?.Select(1987) is { IsHiddenTech: true } tech1987) {
                     if (DysonEnergy > 90000000) {
-                        LDB.techs.Select(1987).IsHiddenTech = false; // 解除无限应用课题的隐藏状态
+                        tech1987.IsHiddenTech = false; // 解除无限应用课题的隐藏状态
                     }
-                } else if (LDB.techs.Select(1960).IsHiddenTech == true) {
+                } else if (LDB.techs?.Select(1960) is { IsHiddenTech: true } tech1960) {
                     if (DysonEnergy > 90000000) {
-                        LDB.techs.Select(1960).IsHiddenTech = false; // 解除宇宙的齿轮的隐藏状态
+                        tech1960.IsHiddenTech = false; // 解除宇宙的齿轮的隐藏状态
                     }
-                } else if (GameMain.history.TechUnlocked(1960) && LDB.techs.Select(1989).IsHiddenTech == true) {
+                } else if (GameMain.history.TechUnlocked(1960) && LDB.techs?.Select(1989) is { IsHiddenTech: true } tech1989) {
                     long ThirdLevelEnergy = DysonEnergy - EnergyCalculate.SecondLevelEnergy;
                     double coefficient = ThirdLevelEnergy / EnergyCalculate.ThirdLevelRatio;
                     if ((long)((EnergyCalculate.SecondLevelEnergy / 10000) * coefficient) > 9000) {
-                        LDB.techs.Select(1989).IsHiddenTech = false; // 解除光速修改的隐藏状态
+                        tech1989.IsHiddenTech = false; // 解除光速修改的隐藏状态
                     }
                     //} else if (!GameMain.history.TechUnlocked(1960)) {
                     //    if (__instance.energyGenCurrentTick > 40000000) {

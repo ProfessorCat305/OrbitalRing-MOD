@@ -27,7 +27,6 @@ using static ProjectOrbitalRing.Patches.Logic.LogisticsInterchangePatches;
 using static ProjectOrbitalRing.Patches.UI.ChemicalRecipeFcolPatches;
 using static ProjectOrbitalRing.Patches.Logic.BattleRelated.HPAdjust;
 using static ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech.ModifyUpgradeTech;
-using static ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine.UI;
 using static ProjectOrbitalRing.Patches.Logic.SatellitePowerDistributionPatch;
 using static ProjectOrbitalRing.Patches.Logic.OrbitalRing.PosTool;
 using ProjectOrbitalRing.Patches.Logic.AssemblerModule;
@@ -167,7 +166,9 @@ namespace ProjectOrbitalRing
             });
             MegaAssemblerPatches.RegisterBlueprints();
             recipeMatchers = MegaAssemblerPatches.RegisterRecipeMatchers();
-            // 先登记固定物品 9480–9486，后续动态分配会避开这些编号。
+            MegaStructures.OnAssigned += EnergyCalculate.OnAssigned;
+            SiloAndEjector.Register();
+            // 先登记星环固定编号，后续动态分配会避开这些编号。
             mod.Data(RegisterContent, priority: -100);
             mod.DataUpdates(UpdateContent);
             mod.DataFinalFixes(FinalizeContent, after: new[] { InstallationCheckPlugin.MODGUID });
@@ -197,6 +198,7 @@ namespace ProjectOrbitalRing
 
         private void OnDestroy()
         {
+            MegaStructures.OnAssigned -= EnergyCalculate.OnAssigned;
             foreach (var matcher in recipeMatchers) matcher.Dispose();
             MultiplayerSync.Shutdown();
             OrbitalTrackVisuals.Dispose();
@@ -288,7 +290,6 @@ namespace ProjectOrbitalRing
         private static void RegisterContent(ProtoPhaseContext data)
         {
             InitializeMarkerAngles();
-            GetDysonVanillaUITexts();
             LDB.items.OnAfterDeserialize();
             ModifyPlanetThemeDataVanilla();
             StationPrefabDescPostAdd();

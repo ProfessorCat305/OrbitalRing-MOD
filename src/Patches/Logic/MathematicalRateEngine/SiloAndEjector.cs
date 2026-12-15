@@ -1,161 +1,101 @@
-﻿using HarmonyLib;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
-using UnityEngine;
+﻿using DSPCore;
+using HarmonyLib;
+using ProjectOrbitalRing.Compatibility;
 
 namespace ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine
 {
     internal class SiloAndEjector
     {
-        /// <summary>
-        /// 火箭发射器所需火箭修正，注意如果更改了巨构类型，而发射器内还存有不相符的火箭，该火箭将直接消失（为了防止用廉价火箭白嫖高价火箭）
-        /// </summary>
-        [HarmonyPostfix]
-        [HarmonyPatch(typeof(SiloComponent), "InternalUpdate")]
-        public static void SiloUpdatePatch(ref SiloComponent __instance)
+        internal static void Register()
         {
-            int planetId = __instance.planetId;
-            int starIndex = planetId / 100 - 1;
-            PlanetFactory factory = GameMain.galaxy.stars[starIndex].planets[planetId % 100 - 1].factory;
-            int gmProtoId = factory.entityPool[__instance.entityId].protoId;
-            if (gmProtoId != 2312) return; //只修改原始火箭发射器
-
-            if (starIndex < 0 || starIndex > 999)
-            {
-                //Debug.LogWarning("SiloInternalUpdate Patch Error because starIndex out of range.");
-                return;
-            }
-
-            int bulletIdExpected = 1503;
-
-            if (GameMain.galaxy.stars[starIndex].type == EStarType.BlackHole) {
-                if (ProjectOrbitalRing.MoreMegaStructureCompatibility) {
-                    try {
-                        // 使用反射动态获取类型
-                        var mmType = Type.GetType("MoreMegaStructure.MoreMegaStructure, MoreMegaStructure");
-                        var starMegaType = mmType?.GetField("StarMegaStructureType")?.GetValue(null) as int[];
-
-                        if (starMegaType?[starIndex] != 0) {
-                            if (__instance.bulletId == 6228 || __instance.bulletId == 6504 || __instance.bulletId == 6502) {
-                                __instance.bulletCount = 0;
-                                __instance.bulletInc = 0;
-                                __instance.bulletId = 1503;
-                            }
-                            return;
-                        }
-                    } catch (Exception ex) {
-                        // ignored
-                    }
-                }
-                if (!GameMain.history.TechUnlocked(1952)) {
-                    bulletIdExpected = 6228; // 默认无法发射火箭
-                } else if (!GameMain.history.TechUnlocked(1960)) {
-                    bulletIdExpected = 6502; // 进入二阶，发射深蓝之井火箭
-                } else {
-                    bulletIdExpected = 6504; // 进入三阶，发射深蓝之井火箭
-                }
-
-                if (__instance.bulletId != bulletIdExpected) {
-                    __instance.bulletCount = 0;
-                    __instance.bulletInc = 0;
-                    __instance.bulletId = bulletIdExpected;
-                }
-            }
+            const string id = ProjectOrbitalRing.MODGUID + ".mathematical-rate-engine";
+            MegaStructures.RegisterSiloAmmoOverride(id, SiloAmmo, priority: 1000);
+            MegaStructures.RegisterEjectorAmmoOverride(id, EjectorAmmo, priority: 1000);
         }
 
-        /// <summary>
-        /// 弹射器所需发射物修正，类似上面的发射井
-        /// </summary>
-        /// <param name="__instance"></param>
-        [HarmonyPostfix]
-        [HarmonyPatch(typeof(EjectorComponent), "InternalUpdate")]
-        public static void EjectorUpdatePatch(ref EjectorComponent __instance)
+        private static PlanetFactory Factory(StarData star, int planetId, int entityId)
         {
-            int planetId = __instance.planetId;
-            int starIndex = planetId / 100 - 1;
-            PlanetFactory factory = GameMain.galaxy.stars[starIndex].planets[planetId % 100 - 1].factory;
-            int gmProtoId = factory.entityPool[__instance.entityId].protoId;
-            if (gmProtoId != 2311 && gmProtoId != 6513) return; //只修改原始弹射器
-
-            if (starIndex < 0 || starIndex > 999)
-            {
-                return;
-            }
-            int bulletIdExpected = 1501;
-            if (gmProtoId == 6513) {
-                if (ProjectOrbitalRing.MoreMegaStructureCompatibility) {
-                    try {
-                        // 使用反射动态获取类型
-                        var mmType = Type.GetType("MoreMegaStructure.MoreMegaStructure, MoreMegaStructure");
-                        var starMegaType = mmType?.GetField("StarMegaStructureType")?.GetValue(null) as int[];
-
-                        if (starMegaType?[starIndex] == 2) {
-                            if (__instance.bulletId == 1501) {
-                                __instance.bulletCount = 0;
-                                __instance.bulletInc = 0;
-                                __instance.bulletId = 6006;
-                            }
-                            return;
-                        }
-
-                    } catch (Exception ex) {
-                        // ignored
-                    }
-                }
-            }
-            if (GameMain.galaxy.stars[starIndex].type == EStarType.BlackHole) {
-                if (ProjectOrbitalRing.MoreMegaStructureCompatibility) {
-                    try {
-                        // 使用反射动态获取类型
-                        var mmType = Type.GetType("MoreMegaStructure.MoreMegaStructure, MoreMegaStructure");
-                        var starMegaType = mmType?.GetField("StarMegaStructureType")?.GetValue(null) as int[];
-
-                        if (starMegaType?[starIndex] != 0) {
-                            int targetBulletId = (starMegaType?[starIndex] == 2) ? 6006 : 1501;
-                            if (__instance.bulletId != targetBulletId) {
-                                __instance.bulletCount = 0;
-                                __instance.bulletInc = 0;
-                                __instance.bulletId = targetBulletId;
-
-                            }
-                            return;
-                        }
-
-                    } catch (Exception ex) {
-                        // ignored
-                    }
-                }
-                if (!GameMain.history.TechUnlocked(1802)) {
-                    bulletIdExpected = 6228; // 默认无法发射弹射物
-                } else if (!GameMain.history.TechUnlocked(1952)) {
-                    bulletIdExpected = 9480; // 进入一阶，发射引力发生装置
-                } else if (!GameMain.history.TechUnlocked(1960)) {
-                    bulletIdExpected = 1803; // 进入二阶，发射反物质燃料棒
-                } else {
-                    bulletIdExpected = 9482; // 进入三阶，发射引力钻头
-                }
-
-                if (GameMain.history.TechUnlocked(1952) && !GameMain.history.TechUnlocked(1960) && __instance.bulletCount == 0) {
-                    __instance.needs[0] = ((__instance.bulletCount >= 20) ? 0 : 1803);
-                    __instance.needs[1] = ((__instance.bulletCount >= 20) ? 0 : 1804);
-                }
-
-                if (GameMain.history.TechUnlocked(1952) && !GameMain.history.TechUnlocked(1960) && __instance.bulletId == 1804) {
-                    bulletIdExpected = 1804;
-                }
-                if (__instance.bulletId != bulletIdExpected) {
-                    __instance.bulletCount = 0;
-                    __instance.bulletInc = 0;
-                    __instance.bulletId = bulletIdExpected;
-                }
-            }
+            int index = planetId % 100 - 1;
+            if (star.planets == null || (uint)index >= star.planets.Length) return null;
+            var planet = star.planets[index];
+            if (planet?.id != planetId) return null;
+            var factory = planet.factory;
+            var entities = factory?.entityPool;
+            return entities != null && entityId > 0 && entityId < entities.Length && entities[entityId].id == entityId ? factory : null;
         }
 
-        // 疑似用不到，看上去只有矿机和电厂Component会用到这个InsertInto
+        private static int SiloAmmo(DysonSphere sphere, int planetId, int entityId)
+        {
+            if (!EnergyCalculate.IsEngine(sphere?.starData)) return 0;
+            var factory = Factory(sphere.starData, planetId, entityId);
+            var history = GameMain.history;
+            if (factory == null || factory.entityPool[entityId].protoId != 2312 || history == null) return 0;
+            if (!history.TechUnlocked(1952)) return 6228;
+            bool third = history.TechUnlocked(1960);
+            if (ProjectOrbitalRing.MoreMegaStructureCompatibility) return third ? 6502 : 6504;
+            return third ? 6504 : 6502;
+        }
+
+        private static int EjectorAmmo(DysonSphere sphere, int planetId, int entityId)
+        {
+            // 其他巨构使用自身的 ResolveSailItemId，包括科学枢纽的宇宙矩阵。
+            if (!EnergyCalculate.IsEngine(sphere?.starData)) return 0;
+            var factory = Factory(sphere.starData, planetId, entityId);
+            var history = GameMain.history;
+            if (factory == null || history == null) return 0;
+            ref var entity = ref factory.entityPool[entityId];
+            if (entity.protoId != 2311 && entity.protoId != 6513) return 0;
+            if (!history.TechUnlocked(1802)) return 6228;
+            if (!history.TechUnlocked(1952)) return MoreMegaStructure.ItemId(9480);
+            if (history.TechUnlocked(1960)) return MoreMegaStructure.ItemId(9482);
+            var pool = factory.factorySystem?.ejectorPool;
+            int id = entity.ejectorId;
+            return pool != null && id > 0 && id < pool.Length && pool[id].bulletId == 1804 ? 1804 : 1803;
+        }
+
+        // 电梯和共享仓库直接写入弹射器。跟随 DSPCore 的换料规则，让旧存量先耗尽。
+        internal static bool CanRefill(DysonSwarm swarm, ref EjectorComponent ejector)
+        {
+            var sphere = swarm?.dysonSphere;
+            var star = sphere?.starData;
+            if (star == null) return false;
+            if (EnergyCalculate.IsEngine(star))
+                return ejector.bulletId == EjectorAmmo(sphere, ejector.planetId, ejector.entityId);
+            var type = MegaStructures.GetAssigned(star.index);
+            if (type.Key == MegaStructures.VanillaDysonSphereKey) return ejector.bulletId == 1501;
+            return type.OwnerModGuid != MoreMegaStructure.GUID || ejector.bulletId == type.ResolveSailItemId?.Invoke();
+        }
+
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(EjectorComponent), nameof(EjectorComponent.InternalUpdate))]
+        public static void EjectorUpdatePatch(ref EjectorComponent __instance, DysonSwarm swarm)
+        {
+            if (__instance.needs == null || __instance.needs.Length < 2) return;
+            // 原版每帧只更新第一格，切换巨构或装填后要撤销第二种燃料的需求。
+            if (__instance.needs[1] == 1804) __instance.needs[1] = 0;
+            if (__instance.bulletCount != 0 || __instance.bulletId is not (1803 or 1804) ||
+                !EnergyCalculate.IsEngine(swarm?.dysonSphere?.starData)) return;
+            var history = GameMain.history;
+            if (history?.TechUnlocked(1952) != true || history.TechUnlocked(1960)) return;
+            __instance.needs[0] = 1803;
+            __instance.needs[1] = 1804;
+        }
+
+        private static void SelectFuel(PlanetFactory factory, int ejectorId, int itemId)
+        {
+            var pool = factory?.factorySystem?.ejectorPool;
+            if (pool == null || ejectorId <= 0 || ejectorId >= pool.Length) return;
+            ref var ejector = ref pool[ejectorId];
+            if (ejector.id != ejectorId || ejector.bulletCount != 0 || ejector.bulletId is not (1803 or 1804) ||
+                ejector.needs == null || ejector.needs.Length < 2 || ejector.needs[1] != 1804 ||
+                !EnergyCalculate.IsEngine(factory.planet?.star)) return;
+            int entity = ejector.entityId;
+            if (factory.entityNeeds == null || (uint)entity >= factory.entityNeeds.Length ||
+                factory.entityNeeds[entity] is not { Length: > 0 } needs) return;
+            ejector.bulletId = itemId;
+            ejector.needs[0] = needs[0] = itemId;
+        }
+
         [HarmonyPatch(typeof(PlanetFactory), nameof(PlanetFactory.InsertInto), new[]
         {
             typeof(int), typeof(int), typeof(int), typeof(byte),
@@ -166,24 +106,10 @@ namespace ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine
             ArgumentType.Normal, ArgumentType.Out,
         })]
         [HarmonyPrefix]
-        public static void PlanetFactory_Ejector_InsertInto_Patch(PlanetFactory __instance, int entityId, int offset, int itemId, byte itemCount, byte itemInc)
+        public static void InsertFuel(PlanetFactory __instance, int entityId, int itemId)
         {
-            int beltId = __instance.entityPool[entityId].beltId;
-            if (beltId <= 0) {
-                int[] array = __instance.entityNeeds[entityId];
-                int ejectorId = __instance.entityPool[entityId].ejectorId;
-                if (ejectorId > 0) {
-                    if (array == null) {
-                        return;
-                    }
-                    EjectorComponent ejector = __instance.factorySystem.ejectorPool[ejectorId];
-                    if (ejector.bulletId == 1803 && ejector.bulletCount == 0 && itemId == 1804) {
-                        ejector.needs[0] = 1804;
-                        __instance.entityNeeds[entityId][0] = 1804;
-                        ejector.bulletId = 1804;
-                    }
-                }
-            }
+            if (itemId is not (1803 or 1804) || __instance?.entityPool == null || (uint)entityId >= __instance.entityPool.Length) return;
+            SelectFuel(__instance, __instance.entityPool[entityId].ejectorId, itemId);
         }
 
         [HarmonyPatch(typeof(PlanetFactory), nameof(PlanetFactory.InsertInto), new[]
@@ -196,32 +122,10 @@ namespace ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine
             ArgumentType.Normal, ArgumentType.Out,
         })]
         [HarmonyPrefix]
-        public static void PlanetFactory_Ejector_InsertInto2_Patch(ref PlanetFactory __instance, int ioTargetTypedId, int offset, int itemId, byte itemCount, byte itemInc)
+        public static void InsertFuelByTarget(PlanetFactory __instance, uint ioTargetTypedId, int itemId)
         {
-            int num = (int)(ioTargetTypedId & 16777215U);
-            EFactoryIOTargetType efactoryIOTargetType = (EFactoryIOTargetType)(ioTargetTypedId & 4278190080U);
-            if (efactoryIOTargetType <= EFactoryIOTargetType.Silo) {
-                if (efactoryIOTargetType == EFactoryIOTargetType.Ejector) {
-                    ref EjectorComponent ejector = ref __instance.factorySystem.ejectorPool[num];
-                    if (ejector.id <= 0) {
-                        return;
-                    }
-                    int entityId3 = ejector.entityId;
-                    int[] array4 = __instance.entityNeeds[entityId3];
-                    if (array4 == null) {
-                        return;
-                    }
-                    if (ejector.bulletId == 1803 && ejector.bulletCount == 0 && itemId == 1804) {
-                        ejector.needs[0] = 1804;
-                        __instance.entityNeeds[entityId3][0] = 1804;
-                        ejector.bulletId = 1804;
-                    } else if (ejector.bulletId == 1804 && ejector.bulletCount == 0 && itemId == 1803) {
-                        ejector.needs[0] = 1803;
-                        __instance.entityNeeds[entityId3][0] = 1803;
-                        ejector.bulletId = 1803;
-                    }
-                }
-            }
+            if (itemId is not (1803 or 1804) || (EFactoryIOTargetType)(ioTargetTypedId & 0xff000000U) != EFactoryIOTargetType.Ejector) return;
+            SelectFuel(__instance, (int)(ioTargetTypedId & 0x00ffffffU), itemId);
         }
     }
 }

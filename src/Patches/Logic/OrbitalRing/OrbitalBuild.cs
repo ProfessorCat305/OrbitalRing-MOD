@@ -55,13 +55,12 @@ namespace ProjectOrbitalRing.Patches.Logic.OrbitalRing
                 case ProtoID.I天枢座:
                 case ProtoID.I星环对撞机:
                 case ProtoID.I轨道观测站:
-                case ProtoID.I组装厂交互塔:
                 case ProtoID.I轨道水培舱:
                     return true;
                 case ProtoID.I太空电梯:
                     return isContainElevator;
                 default:
-                    return false;
+                    return Compatibility.MoreMegaStructure.IsExchangeStation(itemId);
             }
         }
 

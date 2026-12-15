@@ -119,8 +119,7 @@ namespace ProjectOrbitalRing.Utils
                            I突触凝练机 = 7803,
                            I乾坤 = 7806,
                            I乾坤铁 = 7807,
-                           I低温工厂 = 7823,
-                           I组装厂交互塔 = 9512;
+                           I低温工厂 = 7823;
 
         internal const int R等离子精炼 = 16,
                            R高效石墨烯 = 32,

@@ -63,7 +63,7 @@ namespace ProjectOrbitalRing.Patches.Logic.OrbitalRing
             if (itemid == ProtoID.I太空电梯) { // 太空电梯
                 BuildElevator(__instance, _entityId, ref __result);
             }
-            if (itemid == ProtoID.I太空物流港 || itemid == ProtoID.I深空物流港 || itemid == ProtoID.I组装厂交互塔) { // 太空物流港、深空物流港
+            if (itemid == ProtoID.I太空物流港 || itemid == ProtoID.I深空物流港 || Compatibility.MoreMegaStructure.IsExchangeStation(itemid)) { // 太空物流港、深空物流港
                 BuildOrbitalStation(__instance, _entityId, ref __result);
             }
         }
