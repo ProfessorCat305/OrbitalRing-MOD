@@ -5,7 +5,7 @@
     <DSPCoreBin Condition="'$(DSPCoreBin)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\DSPCore\DSPCore\bin'))</DSPCoreBin>
     <DSPCoreDir Condition="'$(DSPCoreDir)' == '' and Exists('$(DSPCoreBin)\$(Configuration)\DSPCore.dll')">$(DSPCoreBin)\$(Configuration)</DSPCoreDir>
     <DSPCoreDir Condition="'$(DSPCoreDir)' == '' and Exists('$(DSPCoreBin)\Debug\DSPCore.dll')">$(DSPCoreBin)\Debug</DSPCoreDir>
-    <DSPCoreDir Condition="'$(DSPCoreDir)' == '' and Exists('$(BepinExPath)plugins\MengLei-DSPCore\DSPCore.dll')">$(BepinExPath)plugins\MengLei-DSPCore</DSPCoreDir>
+    <DSPCoreDir Condition="'$(DSPCoreDir)' == '' and Exists('$(BepinExPath)plugins\DSPModding-DSPCore\DSPCore.dll')">$(BepinExPath)plugins\DSPModding-DSPCore</DSPCoreDir>
     <DSPCoreDir Condition="'$(DSPCoreDir)' == '' and Exists('$(BepinExPath)plugins\DSPCore\DSPCore.dll')">$(BepinExPath)plugins\DSPCore</DSPCoreDir>
     <DSPCoreDir Condition="'$(DSPCoreDir)' == ''">$(DSPCoreBin)\$(Configuration)</DSPCoreDir>
     <GameAssemblyPath Condition="'$(GameAssemblyPath)' == ''">$(MSBuildProjectDirectory)\obj\$(Configuration)\Assembly-CSharp-publicized.dll</GameAssemblyPath>

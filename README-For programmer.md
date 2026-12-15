@@ -46,7 +46,7 @@ If you have any problems, please open a issue via [github](https://github.com/Pr
 
 三个项目都以 .NET Framework 4.7.2 为目标。主插件用 C# 9 设置旧存档块的读取上限。Preloader 单独引用 BepInEx 5.4.17 使用的 Mono.Cecil 0.10.4，与主插件共用 `preloader/Version.cs` 中的版本号。
 
-如果省略 `DSPCoreDir`，项目会先查找 `..\DSPCore\DSPCore\bin\$(Configuration)\DSPCore.dll`。如果找不到，项目会依次尝试同一项目的 Debug 输出和 `BepInEx\plugins` 下的 `MengLei-DSPCore`、`DSPCore` 目录。星环构建只读取这个 DLL，运行时由 DSPCore 包提供插件和补丁。
+如果省略 `DSPCoreDir`，项目会先查找 `..\DSPCore\DSPCore\bin\$(Configuration)\DSPCore.dll`。如果找不到，项目会依次尝试同一项目的 Debug 输出和 `BepInEx\plugins` 下的 `DSPModding-DSPCore`、`DSPCore` 目录。星环构建只读取这个 DLL，运行时由 DSPCore 包提供插件和补丁。
 
 请在 Windows 终端中进入仓库根目录后执行以下命令。
 
