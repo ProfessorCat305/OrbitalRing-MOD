@@ -1,56 +1,61 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using Mono.Cecil;
-using FieldAttributes = Mono.Cecil.FieldAttributes;
-
-[assembly:AssemblyVersion(ProjectOrbitalRing.ProjectOrbitalRing.VERSION)]
 
 namespace ProjectOrbitalRing
 {
     public static class Preloader
     {
-        public static IEnumerable<string> TargetDLLs { get; } = new[] { "Assembly-CSharp.dll", };
-
-        private static TypeDefinition GetTypeByName(this AssemblyDefinition assembly, string name) =>
-            assembly.MainModule.Types.FirstOrDefault(t => t.FullName == name);
-
-        private static FieldDefinition GetFieldByName(this TypeDefinition type, string name) =>
-            type.Fields.FirstOrDefault(t => t.Name == name);
-
-        private static void AddEnumField(this TypeDefinition type, string name, object constant, FieldAttributes fieldAttributes) =>
-            type.Fields.Add(new FieldDefinition(name, fieldAttributes, type) { Constant = constant, });
-
-        private static void AddTypeField(this AssemblyDefinition assembly, string typeName, string oriFieldName, string newFieldName)
-        {
-            TypeDefinition type = assembly.GetTypeByName(typeName);
-            FieldDefinition oriField = type.GetFieldByName(oriFieldName);
-            type.Fields.Add(new FieldDefinition(newFieldName, oriField.Attributes, oriField.FieldType));
-        }
+        public static IEnumerable<string> TargetDLLs { get; } = new[] { "Assembly-CSharp.dll" };
 
         public static void Patch(AssemblyDefinition assembly)
         {
-            TypeDefinition veinType = assembly.GetTypeByName("EVeinType");
-            TypeDefinition ammoType = assembly.GetTypeByName("EAmmoType");
-            FieldDefinition max = veinType.Fields.FirstOrDefault(i => i.HasDefault && (byte)i.Constant == 15);
+            ModuleDefinition module = assembly.MainModule;
+            TypeDefinition veins = module.GetType("EVeinType");
+            TypeDefinition ammo = module.GetType("EAmmoType");
+            var max = veins.Fields.SingleOrDefault(f => f.Name == "Max" && Equals(f.Constant, (byte)15));
+            if (max != null) veins.Fields.Remove(max);
 
-            if (max != null) veinType.Fields.Remove(max);
+            AddLiteral(veins, "Graphite", 15);
+            AddLiteral(veins, "DeepMagma", 16);
+            AddLiteral(veins, "Radioactive", 17);
+            AddLiteral(veins, "IronPyrite", 18);
+            AddLiteral(veins, "Ice", 19);
+            AddLiteral(ammo, "LocalPlasma", 7);
 
-            FieldAttributes fieldAttributes =
-                FieldAttributes.Static | FieldAttributes.Literal | FieldAttributes.Public | FieldAttributes.HasDefault;
+            TypeDefinition planet = module.GetType("PlanetData");
+            AddField(planet, "birthResourcePoint0", "birthResourcePoint2");
+            AddField(planet, "birthResourcePoint0", "birthResourcePoint3");
+            AddField(planet, "birthResourcePoint0", "birthResourcePoint4");
+            AddField(module.GetType("GameDesc"), "isSandboxMode", "isFastStartMode");
+        }
 
-            veinType.AddEnumField("Graphite", 15, fieldAttributes);
-            veinType.AddEnumField("DeepMagma", 16, fieldAttributes);
-            veinType.AddEnumField("Radioactive", 17, fieldAttributes);
-            veinType.AddEnumField("IronPyrite", 18, fieldAttributes);
-            veinType.AddEnumField("Ice", 19, fieldAttributes);
+        private static void AddLiteral(TypeDefinition type, string name, byte value)
+        {
+            if (type.Fields.Single(f => f.Name == "value__").FieldType.MetadataType != MetadataType.Byte)
+                throw new InvalidOperationException($"Expected byte enum {type.FullName}");
 
-            ammoType.AddEnumField("LocalPlasma", 7, fieldAttributes);
+            var existing = type.Fields.SingleOrDefault(f => f.Name == name || Equals(f.Constant, value));
+            if (existing != null)
+            {
+                if (existing.Name == name && existing.IsLiteral && Equals(existing.Constant, value)) return;
+                throw new InvalidOperationException($"Conflicting enum member {type.FullName}.{name} = {value}");
+            }
 
-            assembly.AddTypeField("PlanetData", "birthResourcePoint0", "birthResourcePoint2");
-            assembly.AddTypeField("PlanetData", "birthResourcePoint0", "birthResourcePoint3");
-            assembly.AddTypeField("PlanetData", "birthResourcePoint0", "birthResourcePoint4");
-            assembly.AddTypeField("GameDesc", "isSandboxMode", "isFastStartMode");
+            const FieldAttributes attributes = FieldAttributes.Static | FieldAttributes.Literal |
+                                               FieldAttributes.Public | FieldAttributes.HasDefault;
+            type.Fields.Add(new FieldDefinition(name, attributes, type) { Constant = value });
+        }
+
+        private static void AddField(TypeDefinition type, string source, string name)
+        {
+            var template = type.Fields.Single(f => f.Name == source);
+            var existing = type.Fields.SingleOrDefault(f => f.Name == name);
+            if (existing == null)
+                type.Fields.Add(new FieldDefinition(name, template.Attributes, template.FieldType));
+            else if (existing.FieldType.FullName != template.FieldType.FullName || !existing.IsPublic || existing.IsStatic)
+                throw new InvalidOperationException($"Conflicting field {type.FullName}.{name}");
         }
     }
 }

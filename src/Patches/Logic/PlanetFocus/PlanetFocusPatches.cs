@@ -36,7 +36,7 @@ namespace ProjectOrbitalRing.Patches.Logic.PlanetFocus
             if (!PlanetFocuses.ContainsKey(planetId)) PlanetFocuses[planetId] = new int[FocusMaxCount];
 
             PlanetFocuses[planetId][index] = focusId;
-            SyncPlanetFocusData.Sync(planetId, index, focusId);
+            MultiplayerSync.SendFocus(planetId, index, focusId);
         }
 
         internal static void SyncPlanetFocus(int planetId, int index, int focusId)

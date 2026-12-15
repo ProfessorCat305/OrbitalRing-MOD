@@ -1,4 +1,4 @@
-﻿using CommonAPI.Systems;
+﻿using DSPCore;
 using ProjectOrbitalRing.Patches.UI.Utils;
 using ProjectOrbitalRing.Utils;
 using UnityEngine;
@@ -6,7 +6,6 @@ using UnityEngine.UI;
 using static ProjectOrbitalRing.Patches.Logic.PlanetFocus.PlanetFocusPatches;
 using static ProjectOrbitalRing.Patches.UI.Utils.Util;
 using static ProjectOrbitalRing.Patches.UI.Utils.MyWindowCtl;
-using ProjectOrbitalRing.Patches.Logic.AssemblerModule;
 
 namespace ProjectOrbitalRing.Patches.UI.PlanetFocus
 {
@@ -129,8 +128,10 @@ namespace ProjectOrbitalRing.Patches.UI.PlanetFocus
         private void OnIconBtnClick(int id)
         {
             UIRoot.instance.uiGame.itemPicker.currentType = ProjectOrbitalRing.TableID[0];
-            UIItemPickerExtension.Popup(new Vector2(-300f, 250f), j => OnPickReturn(j, id), true,
-                itemProto => FocusIds.ContainsKey(itemProto.ID) && GameMain.data.history.TechUnlocked(itemProto.PreTechOverride));
+            Pickers.Open(new PickerRequest(PickerKind.Item, ProjectOrbitalRing.MODGUID,
+                Filter: value => value is ItemProto item && FocusIds.ContainsKey(item.ID) &&
+                    GameMain.data.history.TechUnlocked(item.PreTechOverride),
+                ShowAll: true, OnReturn: value => OnPickReturn(value as ItemProto, id)));
         }
 
         private void OnIconBtnRightClick(int id)

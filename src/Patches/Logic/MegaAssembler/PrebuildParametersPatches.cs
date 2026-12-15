@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
+using DSPCore;
 using ProjectOrbitalRing.Utils;
 
 // ReSharper disable InconsistentNaming
@@ -45,7 +46,8 @@ namespace ProjectOrbitalRing.Patches.Logic.MegaAssembler
         public static void BuildingParameters_ApplyPrebuildParametersToEntity_Patch_Method(int entityId, int[] parameters,
             PlanetFactory factory)
         {
-            if (parameters == null || parameters.Length < 2048) return;
+            // 旧蓝图在 2048 个整数的固定数组里保存端口，新蓝图由 DSPCore 分发。
+            if (parameters == null || parameters.Length != 2048 || !IsMegaAssembler(factory, entityId)) return;
 
             SlotData[] slots = GetSlots(factory.planetId, entityId);
             const int num4 = 192;
@@ -56,16 +58,17 @@ namespace ProjectOrbitalRing.Patches.Logic.MegaAssembler
                 slots[index].storageIdx = parameters[num4 + index * 4 + 1];
             }
 
-            SyncSlotsData.Sync(factory.planetId, entityId, slots);
+            MultiplayerSync.SendSlots(factory.planetId, entityId, slots);
         }
 
         [HarmonyPatch(typeof(BuildingParameters), nameof(BuildingParameters.FromParamsArray))]
+        [HarmonyBefore(DSPCorePlugin.PluginGuid)]
         [HarmonyPostfix]
         public static void BuildingParameters_FromParamsArray(ref BuildingParameters __instance, int[] _parameters)
         {
             if (__instance.type != BuildingType.Assembler) return;
 
-            if (_parameters == null || _parameters.Length < 2048) return;
+            if (_parameters == null || _parameters.Length != 2048) return;
 
             if (__instance.parameters.Length < 2048) Array.Resize(ref __instance.parameters, 2048);
 
@@ -73,23 +76,18 @@ namespace ProjectOrbitalRing.Patches.Logic.MegaAssembler
         }
 
         [HarmonyPatch(typeof(BuildingParameters), nameof(BuildingParameters.ToParamsArray))]
+        [HarmonyBefore(DSPCorePlugin.PluginGuid)]
         [HarmonyPostfix]
         public static void BuildingParameters_ToParamsArray(ref BuildingParameters __instance, ref int[] _parameters, ref int _paramCount)
         {
             if (__instance.type != BuildingType.Assembler) return;
 
-            if (__instance.parameters.Length >= 2048)
+            if (__instance.parameters?.Length == 2048)
             {
                 if (_parameters == null || _parameters.Length < 2048) Array.Resize(ref _parameters, 2048);
 
                 Array.Copy(__instance.parameters, _parameters, 2048);
-                _paramCount = _parameters.Length;
-            }
-            else
-            {
-                _paramCount = __instance.parameters.Length;
-
-                if (_parameters == null || _parameters.Length < _paramCount) Array.Resize(ref _parameters, _paramCount);
+                _paramCount = 2048;
             }
         }
 
@@ -111,43 +109,43 @@ namespace ProjectOrbitalRing.Patches.Logic.MegaAssembler
             return matcher.InstructionEnumeration();
         }
 
-        [HarmonyPatch(typeof(BuildingParameters), nameof(BuildingParameters.CopyFromFactoryObject))]
-        [HarmonyPostfix]
-        public static void BuildingParameters_CopyFromFactoryObject(ref BuildingParameters __instance, int objectId, PlanetFactory factory,
-            bool copyInserters)
+        internal static void RegisterBlueprints()
         {
-            if (__instance.type != BuildingType.Assembler) return;
+            Blueprints.Register(ProjectOrbitalRing.MODGUID + ".slots", ProjectOrbitalRing.MODGUID,
+                CopySlots, PasteSlots, applyPrebuild: PasteSlots);
+        }
 
-            if (objectId > 0)
-            {
-                if (factory.entityPool.Length <= objectId || factory.entityPool[objectId].id != objectId) return;
+        private static bool IsMegaAssembler(PlanetFactory factory, int entityId)
+        {
+            if (entityId <= 0 || entityId >= factory.entityPool.Length || factory.entityPool[entityId].id != entityId) return false;
+            int id = factory.entityPool[entityId].assemblerId;
+            var pool = factory.factorySystem.assemblerPool;
+            return id > 0 && id < pool.Length && pool[id].id == id && pool[id].speed >= MegaAssemblerSpeed;
+        }
 
-                int assemblerId = factory.entityPool[objectId].assemblerId;
-
-                if (assemblerId <= 0 || factory.factorySystem.assemblerPool.Length <= assemblerId) return;
-
-                AssemblerComponent assembler = factory.factorySystem.assemblerPool[assemblerId];
-
-                if (assembler.id != assemblerId || assembler.speed < MegaAssemblerSpeed) return;
-
-                if (__instance.parameters == null || __instance.parameters.Length < 2048) Array.Resize(ref __instance.parameters, 2048);
-
-                __instance.parameters[0] = assembler.forceAccMode ? 1 : 0;
-                __instance.recipeId = assembler.recipeId;
-                __instance.recipeType = assembler.recipeType;
-
-                const int num2 = 192;
-
-                SlotData[] slots = GetSlots(factory.planetId, objectId);
-
-                for (var index = 0; index < slots.Length; ++index)
-                {
-                    __instance.parameters[num2 + index * 4] = (int)slots[index].dir;
-                    __instance.parameters[num2 + index * 4 + 1] = slots[index].storageIdx;
-                }
-
-                SyncSlotsData.Sync(factory.planetId, objectId, slots);
+        private static int[] CopySlots(PlanetFactory factory, int entityId)
+        {
+            if (!IsMegaAssembler(factory, entityId)) return null;
+            var slots = GetSlots(factory.planetId, entityId);
+            var data = new int[slots.Length * 2];
+            for (int i = 0; i < slots.Length; i++) {
+                data[i * 2] = (int)slots[i].dir;
+                data[i * 2 + 1] = slots[i].storageIdx;
             }
+            MultiplayerSync.SendSlots(factory.planetId, entityId, slots);
+            return data;
+        }
+
+        private static void PasteSlots(PlanetFactory factory, int entityId, int[] data)
+        {
+            if (!IsMegaAssembler(factory, entityId)) return;
+            var slots = GetSlots(factory.planetId, entityId);
+            if (data.Length != slots.Length * 2) return;
+            for (int i = 0; i < slots.Length; i++) {
+                slots[i].dir = (IODir)data[i * 2];
+                slots[i].storageIdx = data[i * 2 + 1];
+            }
+            MultiplayerSync.SendSlots(factory.planetId, entityId, slots);
         }
 
         [HarmonyPatch(typeof(BuildingParameters), nameof(BuildingParameters.PasteToFactoryObject))]

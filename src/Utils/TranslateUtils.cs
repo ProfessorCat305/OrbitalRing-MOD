@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using CommonAPI.Systems.ModLocalization;
+using DSPCore;
 using UnityEngine;
 using static ProjectOrbitalRing.Utils.JsonHelper;
 
@@ -13,11 +13,11 @@ namespace ProjectOrbitalRing.Utils
 
         internal static void RegisterStrings()
         {
-            foreach ((string key, StringProtoJson value) in StringProtoJsons)
-                LocalizationModule.RegisterTranslation(key, new Dictionary<string, string> {
+            foreach (StringProtoJson value in StringProtoJsons.Values)
+                LocalizationTable.Register(value.Name, new Dictionary<string, string> {
                     ["2052"] = value.ZHCN, ["1033"] = value.ENUS,
                     ["1036"] = value.FRFR, ["1031"] = value.DEDE, ["1041"] = value.JAJP
-                });
+                }, ProjectOrbitalRing.MODGUID);
         }
 
         public static string TranslateFromJsonSpecial(this string s) => s.TranslateFromJson();
@@ -26,7 +26,9 @@ namespace ProjectOrbitalRing.Utils
         {
             if (string.IsNullOrWhiteSpace(s)) return "";
             if (!StringProtoJsons.TryGetValue(s, out StringProtoJson stringProtoJson)) return s;
-            switch (CurrentLanguage()) {
+            int language = CurrentLanguage();
+            if (ModResources.TryTranslate(s, out string text, language.ToString())) return text;
+            switch (language) {
                 case 2052: return stringProtoJson.ZHCN;
                 case 1036: return stringProtoJson.FRFR;
                 case 1031: return stringProtoJson.DEDE;

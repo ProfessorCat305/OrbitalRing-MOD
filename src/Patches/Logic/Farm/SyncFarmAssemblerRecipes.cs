@@ -113,10 +113,8 @@ namespace ProjectOrbitalRing.Patches.Logic.Farm
             PlanetFactory factory = __instance.factory;
             if (factory.entityPool[factory.factorySystem.assemblerPool[__instance.assemblerId].entityId].protoId == ProtoID.I生态温室) {
                 SyncRecipes(factory, __instance.assemblerId, false);
-                MultiplayerSync.Send(new SyncFarmRecipes {
-                    PlanetId = factory.planetId, AssemblerId = __instance.assemblerId,
-                    RecipeId = factory.factorySystem.assemblerPool[__instance.assemblerId].recipeId
-                });
+                MultiplayerSync.SendFarmRecipe(factory.planetId, __instance.assemblerId,
+                    factory.factorySystem.assemblerPool[__instance.assemblerId].recipeId);
             }
         }
 
@@ -133,10 +131,8 @@ namespace ProjectOrbitalRing.Patches.Logic.Farm
             PlanetFactory factory = __instance.factory;
             if (factory.entityPool[factory.factorySystem.assemblerPool[__instance.assemblerId].entityId].protoId == ProtoID.I生态温室) {
                 SyncRecipes(factory, __instance.assemblerId, false);
-                MultiplayerSync.Send(new SyncFarmRecipes {
-                    PlanetId = factory.planetId, AssemblerId = __instance.assemblerId,
-                    RecipeId = factory.factorySystem.assemblerPool[__instance.assemblerId].recipeId
-                });
+                MultiplayerSync.SendFarmRecipe(factory.planetId, __instance.assemblerId,
+                    factory.factorySystem.assemblerPool[__instance.assemblerId].recipeId);
             }
         }
 

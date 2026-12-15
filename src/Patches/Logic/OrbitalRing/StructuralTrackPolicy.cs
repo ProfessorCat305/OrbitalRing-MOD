@@ -1,4 +1,4 @@
-using BepInEx.Configuration;
+using DSPCore;
 using HarmonyLib;
 using UnityEngine;
 using static ProjectOrbitalRing.Patches.Logic.OrbitalRing.PosTool;
@@ -10,9 +10,9 @@ namespace ProjectOrbitalRing.Patches.Logic.OrbitalRing
     {
         internal static bool Enabled { get; private set; }
 
-        internal static void Configure(ConfigFile config)
+        internal static void Configure(OptionSection config)
         {
-            Enabled = config.Bind("Orbital tracks", "StructuralTracks", true,
+            Enabled = config.BindBool("StructuralTracks", true,
                 "Build orbital tracks as structural links with automatic direction and disabled cargo transport. " +
                 "Restart the game to apply changes.\n轨道按结构连接建造，自动整理方向并关闭货物运输。重启游戏后生效。").Value;
         }

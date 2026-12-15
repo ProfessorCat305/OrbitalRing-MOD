@@ -6,12 +6,11 @@ using BepInEx.Bootstrap;
 using HarmonyLib;
 using static ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine.UI;
 using UnityEngine;
-using xiaoye97;
+using DSPCore;
 using PluginInfo = BepInEx.PluginInfo;
 using UnityEngine.UI;
 using ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine;
 using ProjectOrbitalRing.Utils;
-using static GalacticScale.NEB;
 
 // ReSharper disable InconsistentNaming
 // ReSharper disable LoopCanBePartlyConvertedToQuery
@@ -33,8 +32,6 @@ namespace ProjectOrbitalRing.Compatibility
         private static FieldInfo WarpAccDivisor;
         private static FieldInfo multifunctionComponentHeat;
         private static FieldInfo energyPerTickRequiredByLevel;
-
-        private static bool _finished;
 
         internal static void Awake()
         {
@@ -58,11 +55,7 @@ namespace ProjectOrbitalRing.Compatibility
             HarmonyPatch.Patch(AccessTools.Method(assembly.GetType("MoreMegaStructure.MoreMegaStructure"), "DysonSphereGameTickPostPatch"), null, null,
                 new HarmonyMethod(typeof(MoreMegaStructure), nameof(DysonSphereGameTickPostPatch_Transpiler)));
 
-            HarmonyPatch.Patch(AccessTools.Method(typeof(VFPreload), nameof(VFPreload.InvokeOnLoadWorkEnded)), null,
-                new HarmonyMethod(typeof(MoreMegaStructure), nameof(LDBToolOnPostAddDataAction))
-                {
-                    after = new[] { LDBToolPlugin.MODGUID, },
-                });
+            Protos.DataFinalFixes(InstallationCheckPlugin.MODGUID, _ => UpdateRecipes(), after: new[] { GUID });
 
             HarmonyPatch.Patch(AccessTools.Method(assembly.GetType("MoreMegaStructure.StarAssembly"), "Import"), null, null,
                 new HarmonyMethod(typeof(MoreMegaStructure), nameof(Import_Transpiler)));
@@ -89,10 +82,8 @@ namespace ProjectOrbitalRing.Compatibility
             ProjectOrbitalRing.MoreMegaStructureCompatibility = true;
         }
 
-        public static void LDBToolOnPostAddDataAction()
+        public static void UpdateRecipes()
         {
-            if (_finished) return;
-
             foreach (int recipeID in AddedRecipes)
             {
                 RecipeProto recipeProto = LDB.recipes.Select(recipeID);
@@ -175,8 +166,6 @@ namespace ProjectOrbitalRing.Compatibility
                 160,
                 352
             };
-
-            _finished = true;
         }
 
         public static IEnumerable<CodeInstruction> InitRawData_Transpiler(IEnumerable<CodeInstruction> instructions)

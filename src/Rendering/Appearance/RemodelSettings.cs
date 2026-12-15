@@ -1,4 +1,4 @@
-using BepInEx.Configuration;
+using DSPCore;
 
 namespace ProjectOrbitalRing.Rendering
 {
@@ -13,7 +13,7 @@ namespace ProjectOrbitalRing.Rendering
         internal static bool AnyTrack => Structure || Power || Accelerator;
         internal static int AttachmentTracks => (Structure ? 3 : 0) | (Accelerator ? 4 : 0) | (Power ? 8 : 0);
 
-        internal static void Configure(ConfigFile config)
+        internal static void Configure(OptionSection config)
         {
             Structure = Bind(config, "Structure", "轨道连接组件改模");
             Power = Bind(config, "Power", "星环电网组件改模");
@@ -23,7 +23,7 @@ namespace ProjectOrbitalRing.Rendering
             FacilityAttachments = Bind(config, "FacilityAttachments", "轨道设施接口和环位配套模型");
         }
 
-        private static bool Bind(ConfigFile config, string key, string description) =>
-            config.Bind("Remodels", key, true, "启用" + description + "。重启游戏后生效。").Value;
+        private static bool Bind(OptionSection config, string key, string description) =>
+            config.BindBool(key, true, "启用" + description + "。重启游戏后生效。", new OptionUi(DisplayName: description)).Value;
     }
 }

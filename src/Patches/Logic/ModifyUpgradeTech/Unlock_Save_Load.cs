@@ -662,7 +662,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
                 case 1960:
                     NewGameCompletionLevel = 4;
                     MathematicalRateEngineRemoveSails();
-                    if (!MultiplayerSync.IsClient) CalculateThirdLevelMathematicalRateEngine();
+                    if (!DSPCore.Multiplayer.IsClient) CalculateThirdLevelMathematicalRateEngine();
                     break;
             }
         }
@@ -746,7 +746,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
         public static readonly double[] AntiMatterOutCountsUpgrades = { 0.2, 0.4, 0.6 };
 
         static void AntiMatterOutCountsTech(int techId) {
-            if (techId == 1959 && !MultiplayerSync.IsClient) {
+            if (techId == 1959 && !DSPCore.Multiplayer.IsClient) {
                 RecipeProto recipeProto = LDB.recipes.Select(74);
                 if (AntiMatterOutCounts < 4) {
                     double randDouble = GetRandDouble();
@@ -805,7 +805,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
 
         static void SpeedOfLightModification(int techId)
         {
-            if (techId == 1989 && !MultiplayerSync.IsClient) {
+            if (techId == 1989 && !DSPCore.Multiplayer.IsClient) {
                 float luminosityChange = (float)(GetRandDouble() / 6);
                 for (int i = 0; i < GameMain.galaxy.starCount; i++) {
                     if (GameMain.galaxy.stars[i].type != EStarType.BlackHole && GameMain.galaxy.stars[i].type != EStarType.NeutronStar) {

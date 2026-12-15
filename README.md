@@ -4,6 +4,16 @@
 
 This Mod has completely restructured the recipes and technology tree, and customized the home galaxy, which will offer a brand new experience
 
+## 安装与存档 | Installation and saves
+
+单机游玩只需安装 BepInEx、DSPCore 和星环。请保留星环与 DSPCore 各自的 `patchers` 文件。联机时，房主和所有玩家都要安装 Nebula 并启用 `DSPCore.NebulaAdapter`。
+
+首次载入旧档时，请把同名 `.moddsv` 和 `.dsv` 放在一起。确认星环状态正常后另存一次，之后分享或备份存档时请一起复制 `.dsv` 和 `.dspcore`。
+
+For single-player, install BepInEx, DSPCore and Orbital Ring. Keep the patchers from both Orbital Ring and DSPCore. For multiplayer, the host and all players must also install Nebula and enable `DSPCore.NebulaAdapter`.
+
+When loading an older save, keep its matching `.moddsv` beside the `.dsv`. Check your Orbital Ring state and save under a new name. Include both `.dsv` and `.dspcore` when sharing or backing up the new save.
+
 ## 模组说明 | Mod Introduction
 你将在星球的赤道建造真正高耸入云的太空电梯
 
@@ -85,7 +95,7 @@ restart the game to apply changes.
 
 ## 联机与语言 | Multiplayer and languages
 
-支持在现有 Nebula 接入上同步星环附加状态、插件装卸、共享空间设置和温室联动。联机双方需使用相同的游戏、模组版本和玩法配置；日常生产与自动搬运由各端计算。
+联机时，DSPCore 会同步星环附加状态、插件装卸、共享空间设置和温室联动。请确保所有玩家的游戏版本、模组版本和玩法配置一致，因为各端会独立计算日常生产和自动搬运。
 
 Nebula integration synchronizes Orbital Ring state, module transfers, shared storage settings, and greenhouse recipe changes. Players should use matching game and mod versions and gameplay settings. Production and automatic transfers run locally on each peer.
 

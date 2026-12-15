@@ -1,31 +1,24 @@
-﻿using CommonAPI.Systems;
-using ProjectOrbitalRing.Utils;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using DSPCore;
 using UnityEngine;
-using UnityEngine.Playables;
 
 namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
 {
     internal class AddUpgradeTech
     {
-        internal static void AddUpgradeTechs()
+        internal static void AddUpgradeTechs(ProtoPhaseContext data)
         {
-            AddCoreUpgradeTechs();
-            AddCombustionPowerUpgradeTechs();
-            AddDamageUpgradeTechs();
-            AddWreckageRecoveryUpgradeTechs();
-            AddFleetUpgradeTechs();
-            //Add2choose1Techs();
-            AddPilerEjectorTechs();
-            //AddWarpEngineTechs();
-            //AddTempBugFixTechs();
+            AddCoreUpgradeTechs(data);
+            AddCombustionPowerUpgradeTechs(data);
+            AddDamageUpgradeTechs(data);
+            AddWreckageRecoveryUpgradeTechs(data);
+            AddFleetUpgradeTechs(data);
+            //Add2choose1Techs(data);
+            AddPilerEjectorTechs(data);
+            //AddWarpEngineTechs(data);
+            //AddTempBugFixTechs(data);
         }
 
-        internal static TechProto AddOneUpgradeTech(int id, string name, string description, string conclusion, string iconPath)
+        internal static TechProto AddOneUpgradeTech(ProtoPhaseContext data, int id, string name, string description, string conclusion, string iconPath)
         {
             Vector2 oldPosition = new Vector2(0, 0);
             TechProto tech = LDB.techs.Select(id - 1);
@@ -40,14 +33,14 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             int[] costItemsPoints = new[] { tech.ItemPoints[0], tech.ItemPoints[0], tech.ItemPoints[0], };
             int[] unlockRecipes = new int[] { };
             Vector2 position = oldPosition;
-            TechProto NewTechProto = ProtoRegistry.RegisterTech(id, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position);
+            TechProto NewTechProto = data.AddTech(id, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position).SetPage(TechPage.Upgrade);
             NewTechProto.Level = 6;
             NewTechProto.MaxLevel = 6;
 
             return NewTechProto;
         }
 
-        internal static void AddWreckageRecoveryUpgradeTech(int id, string name, string description, string conclusion, string iconPath)
+        internal static void AddWreckageRecoveryUpgradeTech(ProtoPhaseContext data, int id, string name, string description, string conclusion, string iconPath)
         {
             Vector2 oldPosition = new Vector2(0, 0);
             TechProto tech = LDB.techs.Select(id - 1);
@@ -60,7 +53,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             int[] costItemsPoints = new[] { 10, 8, 6 };
             int[] unlockRecipes = new int[] { };
             Vector2 position = new Vector2(oldPosition.x + 4, oldPosition.y);
-            TechProto NewTechProto = ProtoRegistry.RegisterTech(id, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position);
+            TechProto NewTechProto = data.AddTech(id, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position).SetPage(TechPage.Upgrade);
             NewTechProto.Level = techLevel + 1;
             NewTechProto.MaxLevel = techLevel + 1;
             NewTechProto.UnlockFunctions = new int[] { 101 };
@@ -72,7 +65,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             costItemsPoints = new[] { 8 };
             unlockRecipes = new int[] { };
             position = new Vector2(oldPosition.x + 8, oldPosition.y);
-            NewTechProto = ProtoRegistry.RegisterTech(id + 1, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position);
+            NewTechProto = data.AddTech(id + 1, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position).SetPage(TechPage.Upgrade);
             NewTechProto.Level = techLevel + 2;
             NewTechProto.MaxLevel = techLevel + 2;
             NewTechProto.UnlockFunctions = new int[] { 101 };
@@ -84,7 +77,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             costItemsPoints = new[] { 8 };
             unlockRecipes = new int[] { };
             position = new Vector2(oldPosition.x + 12, oldPosition.y);
-            NewTechProto = ProtoRegistry.RegisterTech(id + 2, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position);
+            NewTechProto = data.AddTech(id + 2, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position).SetPage(TechPage.Upgrade);
             NewTechProto.Level = techLevel + 3;
             NewTechProto.MaxLevel = techLevel + 3;
             NewTechProto.UnlockFunctions = new int[] { 101 };
@@ -94,41 +87,41 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
         }
 
 
-        internal static void AddCoreUpgradeTechs()
+        internal static void AddCoreUpgradeTechs(ProtoPhaseContext data)
         {
             int id = 2107;
             string name = "T机甲核心";
             string description = "机甲核心描述";
             string conclusion = "机甲核心结果";
             string iconPath = "Icons/Tech/2106";
-            TechProto NewTechProto = AddOneUpgradeTech(id, name, description, conclusion, iconPath);
+            TechProto NewTechProto = AddOneUpgradeTech(data, id, name, description, conclusion, iconPath);
             NewTechProto.UnlockFunctions = new int[] { 6, 82, 83, };
             NewTechProto.UnlockValues = new double[] { 3200000000d, 4d, 1000d, };
         }
 
 
-        internal static void AddCombustionPowerUpgradeTechs()
+        internal static void AddCombustionPowerUpgradeTechs(ProtoPhaseContext data)
         {
             int id = 2507;
             string name = "T能量回路";
             string description = "能量回路描述";
             string conclusion = "能量回路结果";
             string iconPath = "Icons/Tech/2506";
-            TechProto NewTechProto = AddOneUpgradeTech(id, name, description, conclusion, iconPath);
+            TechProto NewTechProto = AddOneUpgradeTech(data, id, name, description, conclusion, iconPath);
             NewTechProto.HashNeeded = 1800000;
             NewTechProto.UnlockFunctions = new int[] { 2 };
             NewTechProto.UnlockValues = new double[] { 1600000 };
         }
 
 
-        internal static void AddDamageUpgradeTechs()
+        internal static void AddDamageUpgradeTechs(ProtoPhaseContext data)
         {
             int id = 5007;
             string name = "T动能武器伤害";
             string description = "动能武器伤害描述";
             string conclusion = "动能武器伤害结果";
             string iconPath = "Icons/Tech/5006";
-            TechProto NewTechProto = AddOneUpgradeTech(id, name, description, conclusion, iconPath);
+            TechProto NewTechProto = AddOneUpgradeTech(data, id, name, description, conclusion, iconPath);
             NewTechProto.ItemPoints = new int[] { 4, 4, 4 };
             NewTechProto.UnlockFunctions = new int[] { 61 };
             NewTechProto.UnlockValues = new double[] { 0.2 };
@@ -139,7 +132,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             description = "能量武器伤害描述";
             conclusion = "能量武器伤害结果";
             iconPath = "Icons/Tech/5106";
-            NewTechProto = AddOneUpgradeTech(id, name, description, conclusion, iconPath);
+            NewTechProto = AddOneUpgradeTech(data, id, name, description, conclusion, iconPath);
             NewTechProto.ItemPoints = new int[] { 4, 4, 4 };
             NewTechProto.UnlockFunctions = new int[] { 62 };
             NewTechProto.UnlockValues = new double[] { 0.2 };
@@ -150,24 +143,24 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             description = "爆炸武器伤害描述";
             conclusion = "爆炸武器伤害结果";
             iconPath = "Icons/Tech/5206";
-            NewTechProto = AddOneUpgradeTech(id, name, description, conclusion, iconPath);
+            NewTechProto = AddOneUpgradeTech(data, id, name, description, conclusion, iconPath);
             NewTechProto.ItemPoints = new int[] { 4, 4, 4 };
             NewTechProto.UnlockFunctions = new int[] { 63 };
             NewTechProto.UnlockValues = new double[] { 0.2 };
             NewTechProto.HashNeeded = 3600000;
         }
 
-        internal static void AddWreckageRecoveryUpgradeTechs()
+        internal static void AddWreckageRecoveryUpgradeTechs(ProtoPhaseContext data)
         {
             int id = 5306;
             string name = "残骸回收分析";
             string description = "T残骸回收分析";
             string conclusion = "T残骸回收分析";
             string iconPath = "Assets/texpack/回收科技";
-            AddWreckageRecoveryUpgradeTech(id, name, description, conclusion, iconPath);
+            AddWreckageRecoveryUpgradeTech(data, id, name, description, conclusion, iconPath);
         }
 
-        internal static void AddFleetUpgradeTechs()
+        internal static void AddFleetUpgradeTechs(ProtoPhaseContext data)
         {
             int id = 5406;
             string name = "太空舰队火力升级";
@@ -185,14 +178,14 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             int[] costItemsPoints = new int[] { 10, 10, 10 };
             int[] unlockRecipes = new int[] { };
             Vector2 position = new Vector2(oldPosition.x + 4, oldPosition.y);
-            TechProto NewTechProto = ProtoRegistry.RegisterTech(id, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position);
+            TechProto NewTechProto = data.AddTech(id, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position).SetPage(TechPage.Upgrade);
             NewTechProto.Level = 3;
             NewTechProto.MaxLevel = 3;
             NewTechProto.UnlockFunctions = new int[] { 72 };
             NewTechProto.UnlockValues = new double[] { 0.4 };
         }
 
-        internal static void Add2choose1Techs()
+        internal static void Add2choose1Techs(ProtoPhaseContext data)
         {
             int id = 5407;
             string name = "二选一科技";
@@ -210,13 +203,13 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             int[] costItemsPoints = new int[] { 1 };
             int[] unlockRecipes = new int[] { };
             Vector2 position = new Vector2(oldPosition.x - 4, oldPosition.y);
-            TechProto NewTechProto = ProtoRegistry.RegisterTech(id, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position);
+            TechProto NewTechProto = data.AddTech(id, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position).SetPage(TechPage.Upgrade);
             NewTechProto.Level = 0;
             NewTechProto.MaxLevel = 0;
             NewTechProto.IsLabTech = false;
         }
 
-        internal static void AddPilerEjectorTechs()
+        internal static void AddPilerEjectorTechs(ProtoPhaseContext data)
         {
             int id = 3151;
             string name = "电磁霰射";
@@ -230,7 +223,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             int[] costItemsPoints = new int[] { 10, 10 };
             int[] unlockRecipes = new int[] { };
             Vector2 position = new Vector2(9, -11);
-            TechProto NewTechProto = ProtoRegistry.RegisterTech(id, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position);
+            TechProto NewTechProto = data.AddTech(id, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position).SetPage(TechPage.Upgrade);
             NewTechProto.PreTechsImplicit = new int[] { 1503 };
             NewTechProto.Level = 1;
             NewTechProto.MaxLevel = 1;
@@ -238,7 +231,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             preTechs = new int[] { id };
             costHash = 216000;
             position = new Vector2(13, -11);
-            NewTechProto = ProtoRegistry.RegisterTech(id + 1, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position);
+            NewTechProto = data.AddTech(id + 1, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position).SetPage(TechPage.Upgrade);
             NewTechProto.Level = 2;
             NewTechProto.MaxLevel = 2;
 
@@ -247,7 +240,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             costHash = 216000;
             costItemsPoints = new int[] { 10, 10, 10 };
             position = new Vector2(17, -11);
-            NewTechProto = ProtoRegistry.RegisterTech(id + 2, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position);
+            NewTechProto = data.AddTech(id + 2, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position).SetPage(TechPage.Upgrade);
             NewTechProto.Level = 3;
             NewTechProto.MaxLevel = 3;
         }
@@ -255,7 +248,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
         
 
 
-        internal static void AddTempBugFixTechs()
+        internal static void AddTempBugFixTechs(ProtoPhaseContext data)
         {
 
             Vector2 oldPosition = new Vector2(0, 0);
@@ -274,7 +267,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             int[] costItemsPoints = new[] { 10 };
             int[] unlockRecipes = new int[] { };
             Vector2 position = new Vector2(oldPosition.x - 4, oldPosition.y);
-            TechProto NewTechProto = ProtoRegistry.RegisterTech(id, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position);
+            TechProto NewTechProto = data.AddTech(id, name, description, conclusion, iconPath, preTechs, costItems, costItemsPoints, costHash, unlockRecipes, position).SetPage(TechPage.Upgrade);
             NewTechProto.Level = 0;
             NewTechProto.MaxLevel = 0;
 

@@ -60,7 +60,7 @@ namespace ProjectOrbitalRing.Patches.Logic
         {
             if (component.recipeExecuteData.products.Length < 2) return false;
 
-            switch (ProjectOrbitalRing.ProductOverflowEntry.Value)
+            switch (MultiplayerSync.ProductOverflow)
             {
                 case 0:
                     var b = false;
@@ -85,7 +85,7 @@ namespace ProjectOrbitalRing.Patches.Logic
         {
             if (component.recipeExecuteData.products.Length < 2) return false;
 
-            switch (ProjectOrbitalRing.ProductOverflowEntry.Value)
+            switch (MultiplayerSync.ProductOverflow)
             {
                 case 0:
                     var b = false;
@@ -114,7 +114,7 @@ namespace ProjectOrbitalRing.Patches.Logic
         {
             if (component.recipeExecuteData.products.Length < 2) return false;
 
-            switch (ProjectOrbitalRing.ProductOverflowEntry.Value)
+            switch (MultiplayerSync.ProductOverflow)
             {
                 case 0:
                     var b = false;

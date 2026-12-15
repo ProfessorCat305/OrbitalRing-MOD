@@ -128,7 +128,7 @@ namespace ProjectOrbitalRing.Patches.Logic.QuantumStorage
             __result = _component;
 
             QuantumStorageIds.TryAddOrInsert(__instance.planet.id, new QuantumStorageData(storageId, orbitId));
-            SyncNewQuantumStorageData.Sync(__instance.planet.id, storageId, orbitId);
+            MultiplayerSync.AddQuantumStorage(__instance.planet.id, storageId, orbitId);
         }
 
         [HarmonyPatch(typeof(FactoryStorage), nameof(FactoryStorage.RemoveStorageComponent))]
@@ -150,7 +150,7 @@ namespace ProjectOrbitalRing.Patches.Logic.QuantumStorage
             __instance.storagePool[id].SetEmpty();
             __instance.storageRecycle[__instance.storageRecycleCursor++] = id;
 
-            SyncRemoveQuantumStorageData.Sync(__instance.planet.id, id, orbitId);
+            MultiplayerSync.RemoveQuantumStorage(__instance.planet.id, id, orbitId);
 
             return false;
         }

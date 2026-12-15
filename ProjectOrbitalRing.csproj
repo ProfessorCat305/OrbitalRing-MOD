@@ -1,12 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <GameAssemblyPath Condition="'$(GameAssemblyPath)' == ''">$(MSBuildProjectDirectory)\lib\Assembly-CSharp-publicized.dll</GameAssemblyPath>
-    <DumpedAssembliesPath Condition="'$(DumpedAssembliesPath)' == ''">$(BepinExPath)DumpedAssemblies\DSPGAME\Assembly-CSharp.dll</DumpedAssembliesPath>
+    <LangVersion>9.0</LangVersion>
+    <DSPCoreBin Condition="'$(DSPCoreBin)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\DSPCore\DSPCore\bin'))</DSPCoreBin>
+    <DSPCoreDir Condition="'$(DSPCoreDir)' == '' and Exists('$(DSPCoreBin)\$(Configuration)\DSPCore.dll')">$(DSPCoreBin)\$(Configuration)</DSPCoreDir>
+    <DSPCoreDir Condition="'$(DSPCoreDir)' == '' and Exists('$(DSPCoreBin)\Debug\DSPCore.dll')">$(DSPCoreBin)\Debug</DSPCoreDir>
+    <DSPCoreDir Condition="'$(DSPCoreDir)' == '' and Exists('$(BepinExPath)plugins\MengLei-DSPCore\DSPCore.dll')">$(BepinExPath)plugins\MengLei-DSPCore</DSPCoreDir>
+    <DSPCoreDir Condition="'$(DSPCoreDir)' == '' and Exists('$(BepinExPath)plugins\DSPCore\DSPCore.dll')">$(BepinExPath)plugins\DSPCore</DSPCoreDir>
+    <DSPCoreDir Condition="'$(DSPCoreDir)' == ''">$(DSPCoreBin)\$(Configuration)</DSPCoreDir>
+    <GameAssemblyPath Condition="'$(GameAssemblyPath)' == ''">$(MSBuildProjectDirectory)\obj\$(Configuration)\Assembly-CSharp-publicized.dll</GameAssemblyPath>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Remove="preloader\**;packer\**" />
+    <Compile Include="preloader\Version.cs" />
+    <Reference Include="DSPCore">
+      <HintPath>$(DSPCoreDir)\DSPCore.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="System">
       <HintPath>$(DSPAssemblyPath)System.dll</HintPath>
       <Private>false</Private>
@@ -19,9 +30,7 @@
     </Reference>
     <Reference Include="GalacticScale">
       <HintPath>lib\GalacticScale-publicized.dll</HintPath>
-    </Reference>
-    <Reference Include="MoreMegaStructure">
-      <HintPath>lib\MoreMegaStructure.dll</HintPath>
+      <Private>false</Private>
     </Reference>
     <Reference Include="Newtonsoft.Json">
       <HintPath>lib\Newtonsoft.Json.dll</HintPath>
@@ -62,10 +71,7 @@
 
   <ItemGroup>
     <PackageReference Include="BepInEx.Core" Version="5.4.17" />
-    <PackageReference Include="DysonSphereProgram.Modding.CommonAPI" Version="1.6.5" />
-    <PackageReference Include="DysonSphereProgram.Modding.DSPModSave" Version="1.2.0" />
-    <PackageReference Include="DysonSphereProgram.Modding.LDBTool" Version="3.0.0" />
-    <PackageReference Include="DysonSphereProgram.Modding.NebulaMultiplayerModApi" Version="2.1.0" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.4" GeneratePathProperty="true" />
   </ItemGroup>
 
   <ItemGroup>
@@ -82,8 +88,20 @@
     <Folder Include="src\Patches\Logic\FullPowerMode\" />
   </ItemGroup>
 
-  <Target Name="PublicizeAssembly" BeforeTargets="ResolveAssemblyReferences" Condition="Exists('$(DumpedAssembliesPath)')" Inputs="$(DumpedAssembliesPath)" Outputs="$(GameAssemblyPath)">
-    <Exec Command="&quot;$(MSBuildProjectDirectory)\lib\BepInEx.AssemblyPublicizer.Cli.exe&quot; &quot;$(DumpedAssembliesPath)&quot; --output &quot;$(GameAssemblyPath)&quot;" />
+  <!-- 从原版程序集生成编译引用，注入代码与运行时 patcher 共用。 -->
+  <Target Name="PublicizeAssembly" BeforeTargets="ResolveAssemblyReferences"
+          Condition="'$(GameAssemblyPath)' == '$(MSBuildProjectDirectory)\obj\$(Configuration)\Assembly-CSharp-publicized.dll'"
+          Inputs="$(DSPAssemblyPath)Assembly-CSharp.dll;preloader\Preloader.cs;preloader\PrepareReference.cs;$(MSBuildProjectFullPath)"
+          Outputs="$(GameAssemblyPath)">
+    <PropertyGroup>
+      <ReferenceTool>$(IntermediateOutputPath)PrepareReference.exe</ReferenceTool>
+      <CecilPath>$(PkgMono_Cecil)\lib\net40\Mono.Cecil.dll</CecilPath>
+    </PropertyGroup>
+    <Csc Sources="preloader\Preloader.cs;preloader\PrepareReference.cs" TargetType="exe" OutputAssembly="$(ReferenceTool)"
+         References="$(DSPAssemblyPath)mscorlib.dll;$(DSPAssemblyPath)System.dll;$(DSPAssemblyPath)System.Core.dll;$(CecilPath)" />
+    <Copy SourceFiles="$(CecilPath)" DestinationFolder="$(IntermediateOutputPath)" />
+    <Exec Command="&quot;$(ReferenceTool)&quot; &quot;$(DSPAssemblyPath)Assembly-CSharp.dll&quot; &quot;$(IntermediateOutputPath)Assembly-CSharp.dll&quot;" />
+    <Exec Command="&quot;$(MSBuildProjectDirectory)\lib\BepInEx.AssemblyPublicizer.Cli.exe&quot; &quot;$(IntermediateOutputPath)Assembly-CSharp.dll&quot; --output &quot;$(GameAssemblyPath)&quot;" />
   </Target>
 
   <Target Name="DeployMod" AfterTargets="Build" Condition="'$(DeployOnBuild)' == 'true'">

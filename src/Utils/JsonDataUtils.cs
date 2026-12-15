@@ -1,120 +1,120 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using CommonAPI.Systems;
-using HarmonyLib;
-using UnityEngine;
-using xiaoye97;
+using DSPCore;
 using static ProjectOrbitalRing.Utils.JsonHelper;
 using static ProjectOrbitalRing.ProjectOrbitalRing;
-using GalacticScale;
-using Newtonsoft.Json.Linq;
-
-// ReSharper disable RemoveRedundantBraces
 
 namespace ProjectOrbitalRing.Utils
 {
     internal static class JsonDataUtils
     {
-        static bool IsMoreMegaStructureItem(int itemID)
+        private static readonly Dictionary<ItemProto, EItemType> ItemTypes = new Dictionary<ItemProto, EItemType>();
+        private static readonly List<RecipeProto> CustomRecipes = new List<RecipeProto>();
+        private static readonly Dictionary<int, PrefabDescJson> PrefabSettings =
+            GetJsonContent<PrefabDescJson>("prefabDescs").ToDictionary(json => json.ModelID);
+
+        internal static void ImportJson(ProtoPhaseContext data, int[] tableID)
         {
-            if (itemID > 9000)
+            foreach (TechProtoJson json in GetJsonContent<TechProtoJson>("techs")) {
+                TechProto tech = LDB.techs.Select(json.ID);
+                if (tech == null) tech = data.RegisterTech(json.ToProto());
+                else json.ToProto(tech);
+                tech.SetPage(TechPage.Technology);
+            }
+
+            foreach (ItemProtoJson json in GetJsonContent<ItemProtoJson>("items_mod")) {
+                if (MoreMegaStructureCompatibility && json.ID >= 9480 && json.ID <= 9486) continue;
+                ItemProto item = data.RegisterItem(json.ToProto());
+                ConfigureItem(item, true);
+                if (json.Type == 12 || json.Type == 14) ItemTypes.Add(item, item.Type);
+            }
+            foreach (var group in ItemTypes.Keys.GroupBy(item => item.Type)) {
+                string id = MODGUID + ".item." + (int)group.Key;
+                GameEnums.RegisterItemType(id, MODGUID, group.First().Name, group.Select(item => item.ID).ToArray());
+            }
+
+            foreach (ItemProtoJson json in GetJsonContent<ItemProtoJson>("items_vanilla")) {
+                ItemProto item = LDB.items.Select(json.ID);
+                bool changedIcon = item == null || item.IconPath != json.IconPath;
+                ConfigureItem(item == null ? data.RegisterItem(json.ToProto()) : json.ToProto(item), changedIcon);
+            }
+
+            foreach (RecipeProtoJson json in GetJsonContent<RecipeProtoJson>("recipes")) {
+                if (MoreMegaStructureCompatibility && json.ID >= 530 && json.ID <= 550) continue;
+                json.GridIndex = GetTableID(json.GridIndex);
+                RecipeProto recipe = LDB.recipes.Select(json.ID);
+                if (recipe == null) recipe = data.RegisterRecipe(json.ToProto());
+                else json.ToProto(recipe);
+                if (json.Type > 8 && json.Type != (int)ERecipeType.Research) CustomRecipes.Add(recipe);
+            }
+
+            foreach (TutorialProtoJson json in GetJsonContent<TutorialProtoJson>("tutorials"))
+                data.RegisterTutorial(json.ToProto());
+
+            // 原版已加载过这些对象。登记原对象让 DSPCore 在合并新配方后重算原料、解锁和科技连线。
+            foreach (ItemProto item in LDB.items.dataArray)
+                ProtoRegistration.RegisterItem(item, MODGUID, CoreDataPhase.DataUpdates);
+            foreach (RecipeProto recipe in LDB.recipes.dataArray)
+                ProtoRegistration.RegisterRecipe(recipe, MODGUID, CoreDataPhase.DataUpdates);
+            foreach (TechProto tech in LDB.techs.dataArray)
+                ProtoRegistration.RegisterTech(tech, MODGUID, CoreDataPhase.DataUpdates);
+
+            void ConfigureItem(ItemProto item, bool changedIcon)
             {
-                LDB.items.Exist(itemID);
-                return true;
+                item.GridIndex = GetTableID(item.GridIndex);
+                if (changedIcon) item.SetCargoIconDesc(IconDescUtils.GetIconDesc(item.ID));
+                int slot = item.BuildIndex % 100;
+                if (slot == 0) return;
+                // 数据表用 21–30 表示第二行，原版只识别第一行。
+                int row = slot > 20 ? 2 : 1;
+                int index = row == 2 ? slot - 20 : slot;
+                if (!item.SetBuildBar(item.BuildIndex / 100, row, index))
+                    LogWarning($"建造栏位置 {item.BuildIndex} 已占用，物品 {item.ID} 保留在物品选择器中");
             }
-            return false;
-        }
-        internal static void ImportJson(int[] tableID)
-        {
-            ref Dictionary<int, IconToolNew.IconDesc> itemIconDescs =
-                ref AccessTools.StaticFieldRefAccess<Dictionary<int, IconToolNew.IconDesc>>(typeof(ProtoRegistry), "itemIconDescs");
-
-            #region TechProto
-            foreach (TechProtoJson protoJson in GetJsonContent<TechProtoJson>("techs")) {
-                if (LDB.techs.Exist(protoJson.ID)) {
-                    protoJson.ToProto(LDB.techs.Select(protoJson.ID));
-                } else {
-                    LDBTool.PreAddProto(protoJson.ToProto());
-                }
-            }
-
-            #endregion
-
-            #region Mod ItemProto
-
-            foreach (ItemProtoJson protoJson in GetJsonContent<ItemProtoJson>("items_mod")) {
-                if (!ProjectOrbitalRing.MoreMegaStructureCompatibility || !IsMoreMegaStructureItem(protoJson.ID)) {
-                    protoJson.GridIndex = GetTableID(protoJson.GridIndex);
-                    itemIconDescs.Add(protoJson.ID, IconDescUtils.GetIconDesc(protoJson.ID));
-                    LDBTool.PreAddProto(protoJson.ToProto());
-                }
-            }
-
-            #endregion
-
-            #region Vanilla ItemProto
-
-            foreach (ItemProtoJson protoJson in GetJsonContent<ItemProtoJson>("items_vanilla")) {
-                protoJson.GridIndex = GetTableID(protoJson.GridIndex);
-                ItemProto proto = LDB.items.Select(protoJson.ID);
-
-                if (proto.IconPath != protoJson.IconPath) {
-                    itemIconDescs.Add(protoJson.ID, IconDescUtils.GetIconDesc(protoJson.ID));
-                }
-
-                protoJson.ToProto(proto);
-            }
-
-            #endregion
-
-            #region RecipeProto
-
-            RecipeProto.recipeExecuteData = new Dictionary<int, RecipeExecuteData>();
-            foreach (RecipeProtoJson protoJson in GetJsonContent<RecipeProtoJson>("recipes")) {
-                if (!ProjectOrbitalRing.MoreMegaStructureCompatibility || !(protoJson.ID >= 530 && protoJson.ID <= 550)) {
-                    protoJson.GridIndex = GetTableID(protoJson.GridIndex);
-                    if (LDB.recipes.Exist(protoJson.ID)) {
-                        protoJson.ToProto(LDB.recipes.Select(protoJson.ID));
-                    } else {
-                        LDBTool.PreAddProto(protoJson.ToProto());
-                    }
-                    RecipeExecuteData recipeExecuteData = new RecipeExecuteData(protoJson.Input, protoJson.InCounts, protoJson.Output, protoJson.OutCounts, protoJson.Time * 10000, protoJson.Time * 100000, !protoJson.NonProductive);
-                    RecipeProto.recipeExecuteData.Add(protoJson.ID, recipeExecuteData);
-                }
-            }
-
-
-            #endregion
-
-            #region TutorialProto
-
-            foreach (TutorialProtoJson protoJson in GetJsonContent<TutorialProtoJson>("tutorials")) {
-                LDBTool.PreAddProto(protoJson.ToProto());
-            }
-            //UI Root/Overlay Canvas/In Game/Windows/Tutorial Window/left-panel/ListView
-
-            #endregion
 
             int GetTableID(int gridIndex)
             {
-                if (gridIndex >= 5000) { return (tableID[2] - 5) * 1000 + gridIndex; }
-
-                if (gridIndex >= 4000) { return (tableID[1] - 4) * 1000 + gridIndex; }
-
-                if (gridIndex >= 3000) { return (tableID[0] - 3) * 1000 + gridIndex; }
-
-                return gridIndex;
+                int tab = gridIndex / 1000;
+                return tab >= 3 && tab <= 5 ? tableID[tab - 3] * 1000 + gridIndex % 1000 : gridIndex;
             }
+        }
+
+        internal static void RegisterRecipeTypes()
+        {
+            // 巨构兼容会在最终修正时调整部分配方的机器类型。
+            foreach (var group in CustomRecipes.GroupBy(recipe => recipe.Type)) {
+                string id = MODGUID + ".recipe." + (int)group.Key;
+                GameEnums.RegisterRecipeType(id, MODGUID, ((ERecipeType)group.Key).ToString(),
+                    group.Select(recipe => recipe.ID).ToArray(), customEnumValue: (int)group.Key);
+            }
+            CustomRecipes.Clear();
+        }
+
+        internal static void RestoreItemTypes()
+        {
+            // 1A 仍把自定义物品统一标记为 Custom，星环需要区分原有的 12 和 14。
+            foreach (var pair in ItemTypes)
+                if (GameEnums.IsCustomItemType(pair.Key)) pair.Key.Type = pair.Value;
+        }
+
+        internal static System.Action<PrefabDesc> BundlePrefabSettings(int modelId)
+        {
+            // 新模型在 DataUpdates 之后才创建，随模型描述符应用它们的设置。
+            PrefabSettings.TryGetValue(modelId, out var settings);
+            PrefabSettings.Remove(modelId);
+            return prefab => {
+                settings?.ToPrefabDesc(prefab);
+                if (modelId == ProtoID.M天枢座) {
+                    prefab.isPowerNode = true;
+                    prefab.isPowerConsumer = false;
+                }
+            };
         }
 
         internal static void PrefabDescPostFix()
         {
-            PrefabDescJson[] prefabDescs = GetJsonContent<PrefabDescJson>("prefabDescs");
-
-            foreach (PrefabDescJson json in prefabDescs) {
+            foreach (var json in PrefabSettings.Values)
                 json.ToPrefabDesc(LDB.models.Select(json.ModelID).prefabDesc);
-            }
 
             PrefabDesc megaPumper = LDB.models.Select(ProtoID.M伺服天穹组件).prefabDesc;
             megaPumper.beaconSignalRadius = 0f;
@@ -126,10 +126,6 @@ namespace ProjectOrbitalRing.Utils
             megaPumper.beaconSignalRadius = 0f;
             megaPumper = LDB.models.Select(ProtoID.M欺骗型广播塔).prefabDesc;
             megaPumper.beaconSignalRadius = 0f;
-
-            megaPumper = LDB.models.Select(ProtoID.M天枢座).prefabDesc;
-            megaPumper.isPowerNode = true;
-            megaPumper.isPowerConsumer = false;
 
             megaPumper = LDB.models.Select(ProtoID.M超空间中继器).prefabDesc;
             megaPumper.isPowerNode = true;

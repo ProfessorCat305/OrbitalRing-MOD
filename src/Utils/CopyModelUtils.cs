@@ -1,10 +1,6 @@
 using System.Collections.Generic;
-using System.Reflection;
-using CommonAPI.Systems;
-using HarmonyLib;
-using System.Reflection.Emit;
+using DSPCore;
 using UnityEngine;
-using xiaoye97;
 using static ProjectOrbitalRing.ProjectOrbitalRing;
 
 // ReSharper disable CommentTypo
@@ -37,7 +33,6 @@ namespace ProjectOrbitalRing.Utils
             CopyModelProto(491, ProtoID.M金属氢单元);
             CopyModelProto(491, ProtoID.M战术核导弹);
             CopyModelProto(46, ProtoID.M蓄电器, Color.HSVToRGB(0.0833f, 0.8f, 1.0f));
-            CopyModelProto(48, ProtoID.M深空货舰);
             //CopyModelProto(50, ProtoID.M天枢座, new Color(0.7373f, 0.2118f, 0.8510f));
             CopyModelProto(36, ProtoID.M星环电网组件, new Color(0.7373f, 0.2118f, 0.8510f)); 
             CopyModelProto(72, ProtoID.M轨道弹射器, new Color(0.1404f, 0.8294f, 0.9882f)); 
@@ -182,12 +177,29 @@ namespace ProjectOrbitalRing.Utils
                     //    break;
             }
 
-            ModelProto registerModel = ProtoRegistry.RegisterModel(registerModelId, prefabPath, newMats.ToArray());
+            var materials = newMats.ToArray();
+            if (registerModelId != oriModelId) {
+                Models.FromAssetBundle(registerModelId, MODGUID, prefabPath, materials, model => {
+                    model.Name = registerModelId.ToString();
+                    model.SID = "";
+                    model.HpMax = oriModel.HpMax;
+                    model.RuinId = oriModel.RuinId;
+                    model.RuinType = ERuinType.Normal;
+                    model.RuinCount = 1;
+                }, JsonDataUtils.BundlePrefabSettings(registerModelId));
+                return;
+            }
 
-            registerModel.HpMax = oriModel.HpMax;
-            registerModel.RuinId = oriModel.RuinId;
-            registerModel.RuinType = ERuinType.Normal;
-            registerModel.RuinCount = 1;
+            // FromAssetBundle 只接受新编号。原版物流港 50 保留原型和存档引用。
+            oriModel.PrefabPath = prefabPath;
+            oriModel.RuinType = ERuinType.Normal;
+            oriModel.RuinCount = 1;
+            oriModel.Preload();
+            var prefab = oriModel.prefabDesc;
+            if (prefab == null || prefab == PrefabDesc.none)
+                throw new System.InvalidOperationException($"星环模型 {registerModelId} 缺少预制体 {prefabPath}");
+            prefab.materials = materials;
+            if (prefab.lodCount > 0) prefab.lodMaterials[0] = materials;
         }
 
         /// <summary>
@@ -436,8 +448,6 @@ namespace ProjectOrbitalRing.Utils
 
         //    //newMats.Add(collectEffectMat);
 
-        //    ModelProto registerModel = ProtoRegistry.RegisterModel(ProtoID.M深空物流港,
-        //        "Assets/genesis-models/entities/prefabs/atmospheric-collect-station", newMats.ToArray());
 
         //    registerModel.HpMax = 300000;
         //    registerModel.RuinId = 384;
@@ -496,7 +506,7 @@ namespace ProjectOrbitalRing.Utils
             model.sid = "";
             model.SID = "";
 
-            LDBTool.PreAddProto(model);
+            ProtoRegistration.Register(typeof(ModelProto), model, MODGUID, kind: ProtoKind.Model);
         }
 
         private static ModelProto Copy(this ModelProto proto) =>
@@ -590,15 +600,20 @@ namespace ProjectOrbitalRing.Utils
             material.SetColor("_LabColor9", new Color(0.4020f, 0.4020f, 0.4020f));
         }
 
-        internal static void ItemPostFix()
+        // 万物分馏在最终阶段再次重建需求表，随每次原版重建恢复星环的排序。
+        internal static void UpdateTurretNeeds()
         {
+            if (LDB.items.Select(ProtoID.I钢芯弹箱) == null) return;
             ref int[] turretNeed = ref ItemProto.turretNeeds[(int)EAmmoType.Bullet];
             turretNeed[1] = ProtoID.I钢芯弹箱;
             turretNeed[2] = ProtoID.I超合金弹箱;
 
             turretNeed = ref ItemProto.turretNeeds[(int)EAmmoType.LocalPlasma];
             turretNeed = new int[] { ProtoID.I氘核轨道弹, 0, 0 };
+        }
 
+        internal static void ItemPostFix()
+        {
             // 添加轨道空投引导站的接收运输船位置，并置于轨道高空
             ItemProto item = LDB.items.Select(ProtoID.I轨道空投引导站);
             item.prefabDesc.stationShipPos = new Vector3(0f, 100f, 0f);

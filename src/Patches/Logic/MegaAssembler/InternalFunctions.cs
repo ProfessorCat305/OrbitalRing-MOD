@@ -1,5 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.IO;
+using DSPCore;
+using RecipeType = ProjectOrbitalRing.Utils.ERecipeType;
 
 namespace ProjectOrbitalRing.Patches.Logic.MegaAssembler
 {
@@ -60,31 +62,19 @@ namespace ProjectOrbitalRing.Patches.Logic.MegaAssembler
 
         private static void ReInitAll() => Slotdata.Clear();
 
-        internal static bool ContainsRecipeTypeRevert(ERecipeType recipetype, ERecipeType filter) => ContainsRecipeType(filter, recipetype);
+        // 原版蓝图比较时配方在栈底，机器类型在栈顶。
+        internal static bool ContainsRecipeTypeRevert(ERecipeType recipe, ERecipeType machine) =>
+            GameEnums.CanMachineTypeUseRecipeType(machine, recipe);
 
-        internal static bool ContainsRecipeType(ERecipeType filter, ERecipeType recipetype)
-        {
-            var type = (Utils.ERecipeType)recipetype;
-
-            switch ((Utils.ERecipeType)filter)
-            {
-                case Utils.ERecipeType.低温工厂:
-                    return type == Utils.ERecipeType.Chemical || type == Utils.ERecipeType.低温工厂;
-
-                case Utils.ERecipeType.等离子熔炼: return type == Utils.ERecipeType.Smelt || type == Utils.ERecipeType.等离子熔炼;
-
-                case Utils.ERecipeType.粒子打印: return type == Utils.ERecipeType.Assemble || type == Utils.ERecipeType.粒子打印;
-
-                case Utils.ERecipeType.黑盒:
-                    return type == Utils.ERecipeType.黑盒 || type == Utils.ERecipeType.粒子打印 || type == Utils.ERecipeType.Assemble || 
-                        type == Utils.ERecipeType.等离子熔炼 || type == Utils.ERecipeType.Smelt || type == Utils.ERecipeType.Refine ||
-                        type == Utils.ERecipeType.Chemical || type == Utils.ERecipeType.Particle;
-
-                case Utils.ERecipeType.物质重组:
-                    return type == Utils.ERecipeType.Assemble || type == Utils.ERecipeType.粒子打印 || type == Utils.ERecipeType.物质重组;
-
-                default: return filter == recipetype;
-            }
-        }
+        internal static System.IDisposable[] RegisterRecipeMatchers() => new[] {
+            GameEnums.RegisterRecipeTypeMatcher((ERecipeType)RecipeType.低温工厂, type => type == ERecipeType.Chemical),
+            GameEnums.RegisterRecipeTypeMatcher((ERecipeType)RecipeType.等离子熔炼, type => type == ERecipeType.Smelt),
+            GameEnums.RegisterRecipeTypeMatcher((ERecipeType)RecipeType.粒子打印, type => type == ERecipeType.Assemble),
+            GameEnums.RegisterRecipeTypeMatcher((ERecipeType)RecipeType.物质重组,
+                type => (RecipeType)type is RecipeType.Assemble or RecipeType.粒子打印),
+            GameEnums.RegisterRecipeTypeMatcher((ERecipeType)RecipeType.黑盒,
+                type => (RecipeType)type is RecipeType.粒子打印 or RecipeType.Assemble or RecipeType.等离子熔炼
+                    or RecipeType.Smelt or RecipeType.Refine or RecipeType.Chemical or RecipeType.Particle),
+        };
     }
 }

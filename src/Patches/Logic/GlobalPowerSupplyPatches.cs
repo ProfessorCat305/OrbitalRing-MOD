@@ -40,7 +40,7 @@ namespace ProjectOrbitalRing.Patches.Logic
                 int nodeId = NewNodeComponent(factoryPowerSystem, 400, GlobalPowerCoverRadius);
 
                 NodeIds.TryAddOrInsert(planetId, nodeId);
-                SyncGlobalPowerSupplyNodeIdData.Sync(planetId, nodeId);
+                MultiplayerSync.SendPowerNode(planetId, nodeId);
             }
         }
 
@@ -60,7 +60,7 @@ namespace ProjectOrbitalRing.Patches.Logic
             {
                 if (NodeIds.TryGetValue(planetId, out List<int> list))
                 {
-                    SyncSyncGlobalPowerSupplyRemoveData.Sync(planetId);
+                    MultiplayerSync.RemovePowerNodes(planetId);
 
                     // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
                     foreach (int nodeId in list)

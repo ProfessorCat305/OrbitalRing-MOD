@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using BepInEx.Logging;
-using HarmonyLib;
 
 namespace ProjectOrbitalRing.Patches.UI
 {
@@ -21,21 +20,13 @@ namespace ProjectOrbitalRing.Patches.UI
 
     public static class HarmonyLogPatches
     {
-        private static bool _finished;
-
-        [HarmonyPatch(typeof(VFPreload), nameof(VFPreload.InvokeOnLoadWorkEnded))]
-        [HarmonyPostfix]
-        public static void InvokeOnLoadWorkEnded()
+        internal static void ShowErrors()
         {
-            if (_finished) return;
-
             while (HarmonyLogListener.LogData.Count > 0) {
                 var error = HarmonyLogListener.LogData[0];
                 HarmonyLogListener.LogData.RemoveAt(0);
                 UIFatalErrorTip.instance.ShowError("Harmony throws an error when patching!", error);
             }
-
-            _finished = true;
         }
     }
 }

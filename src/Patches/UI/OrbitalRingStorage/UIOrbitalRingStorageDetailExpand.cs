@@ -53,7 +53,7 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
 
             itemBundle = ____tmp_items ?? (____tmp_items = new ItemBundle());
             itemBundle.Clear();
-            if (NebulaAPI.NebulaModAPI.IsMultiplayerActive) {
+            if (DSPCore.Multiplayer.IsMultiplayerActive) {
                 MultiplayerTransfers.Deposit(__instance.planetId, ringIndex, player);
                 return false;
             }

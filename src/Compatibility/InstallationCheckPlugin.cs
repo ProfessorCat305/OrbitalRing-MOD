@@ -18,6 +18,7 @@ namespace ProjectOrbitalRing.Compatibility
     ///     special thanks for https://github.com/kremnev8/DSP-Mods/blob/master/Mods/BlueprintTweaks/InstallationChecker.cs
     /// </summary>
     [BepInPlugin(MODGUID, MODNAME, ProjectOrbitalRing.VERSION)]
+    [BepInDependency(DSPCore.DSPCorePlugin.PluginGuid)]
     [BepInDependency(BlueprintTweaks.GUID, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(Bottleneck.GUID, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(MoreMegaStructure.GUID, BepInDependency.DependencyFlags.SoftDependency)]
@@ -50,8 +51,7 @@ namespace ProjectOrbitalRing.Compatibility
             FieldInfo birthResourcePoint2 = AccessTools.DeclaredField(typeof(PlanetData), nameof(PlanetData.birthResourcePoint2));
             PreloaderInstalled = birthResourcePoint2 != null;
 
-            new Harmony(MODGUID).Patch(AccessTools.Method(typeof(VFPreload), nameof(VFPreload.InvokeOnLoadWorkEnded)), null,
-                new HarmonyMethod(typeof(InstallationCheckPlugin), nameof(OnMainMenuOpen)) { priority = Priority.Last, });
+            DSPCore.Protos.DataFinalFixes(MODGUID, _ => OnMainMenuOpen(), priority: int.MaxValue);
 
             AwakeCompatibilityPatchers();
         }
@@ -84,7 +84,7 @@ namespace ProjectOrbitalRing.Compatibility
 
             string msg = null;
 
-            if (ProjectOrbitalRing.ShowMessageBoxEntry.Value) msg = "OrbitalRingLoadMessage";
+            if (ProjectOrbitalRing.ShowMessageBoxEntry?.Value == true) msg = "OrbitalRingLoadMessage";
 
             if (!ProjectOrbitalRing.LoadCompleted) msg = "ProjectOrbitalRingNotLoaded";
 

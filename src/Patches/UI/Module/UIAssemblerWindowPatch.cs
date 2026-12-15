@@ -280,10 +280,7 @@ namespace ProjectOrbitalRing.Patches.UI
         //}
 
 
-        [HarmonyPatch(typeof(VFPreload), "InvokeOnLoadWorkEnded")]
-        [HarmonyPostfix]
-        [HarmonyPriority(0)]
-        public static void VFPreload_InvokeOnLoadWorkEnded_Postfix()
+        internal static void CreateModuleSlot()
         {
             bool flag = UIAssemblerWindowPatch._obj == null;
             if (flag) {

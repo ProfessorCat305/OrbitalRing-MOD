@@ -151,7 +151,7 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
             MyWindowCtl.OpenWindow(this);
             OpenInventory();
             LayoutWindow();
-            if (MultiplayerSync.IsClient) MultiplayerSync.Send(new OrbitalRingPlanetLoadRequest(planetId));
+            if (DSPCore.Multiplayer.IsClient) DSPCore.Multiplayer.RequestPlanetData(MultiplayerSync.PlanetDataId, planetId);
         }
 
         public override void _OnCreate()
@@ -573,7 +573,7 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
             Vector2 pickerCenter = parent.InverseTransformPoint(picker.TransformPoint(picker.rect.center));
             Vector2 position = picker.anchoredPosition + (bounds.center + centerOffset - pickerCenter);
             _pickerOpen = true;
-            UIItemPicker.Popup(position, item => {
+            DSPCore.Pickers.OpenItem(position, item => {
                 _pickerOpen = false;
                 if (_pickerDragHandle != null) _pickerDragHandle.SetActive(false);
                 if (active && item != null) SelectItem(item.ID);
@@ -618,7 +618,7 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
             OrbitalRingStorageData storage = GetCurrentStorage();
             if (storage == null || player == null || player.inhandItemId <= 0 || player.inhandItemCount <= 0) return;
 
-            if (NebulaAPI.NebulaModAPI.IsMultiplayerActive) {
+            if (DSPCore.Multiplayer.IsMultiplayerActive) {
                 MultiplayerTransfers.Deposit(_planetId, _ringIndex, player);
                 RefreshStorage();
                 return;
@@ -667,7 +667,7 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
             Player player = GameMain.mainPlayer;
             OrbitalRingStorageData storage = GetCurrentStorage();
             if (storage == null || player == null || player.inhandItemCount > 0) return;
-            if (NebulaAPI.NebulaModAPI.IsMultiplayerActive) {
+            if (DSPCore.Multiplayer.IsMultiplayerActive) {
                 MultiplayerTransfers.Withdraw(_planetId, _ringIndex, itemId, requestedCount, player);
                 RefreshStorage();
                 return;
@@ -731,7 +731,7 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
                 Kind = 1, PlanetId = _planetId, RingId = _ringIndex, ItemId = _selectedItemId,
                 Value = limit == OrbitalRingStorageCalculate.GetDefaultItemStorageLimit(_selectedItemId) ? -1 : limit
             };
-            if (MultiplayerSync.IsClient) {
+            if (DSPCore.Multiplayer.IsClient) {
                 _limitInput.SetTextWithoutNotify(limit.ToString());
                 RefreshApplyButton();
                 MultiplayerSync.Send(setting);

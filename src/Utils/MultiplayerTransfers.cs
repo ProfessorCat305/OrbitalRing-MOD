@@ -1,9 +1,6 @@
-using System;
 using System.Collections.Generic;
-using NebulaAPI;
-using NebulaAPI.Interfaces;
-using NebulaAPI.Networking;
-using NebulaAPI.Packets;
+using DSPCore;
+using static ProjectOrbitalRing.ProjectOrbitalRing;
 using ProjectOrbitalRing.Patches.Logic;
 using ProjectOrbitalRing.Patches.Logic.AssemblerModule;
 using ProjectOrbitalRing.Patches.Logic.OrbitalRing;
@@ -18,8 +15,43 @@ namespace ProjectOrbitalRing.Utils
         internal const int DepositStorage = 2;
         internal const int WithdrawStorage = 3;
         internal const int ReplaceModule = 4;
+        private const string RequestPacketId = MODGUID + ".transfer.request";
+        private const string ResultId = MODGUID + ".transfer.result";
         private static long nextRequest;
-        private static readonly Dictionary<long, OrbitalRingItemRequest> Pending = new Dictionary<long, OrbitalRingItemRequest>();
+        private static readonly HashSet<long> Pending = new HashSet<long>();
+
+        internal static void RegisterPackets()
+        {
+            Multiplayer.RegisterPacket(RequestPacketId, MODGUID, (payload, context) => {
+                if (!Multiplayer.IsHost || context.SenderIsHost || context.SenderPlayerId == 0) return;
+                Multiplayer.Read(payload, r => {
+                    var request = new OrbitalRingItemRequest {
+                        RequestId = r.ReadInt64(), Kind = r.ReadInt32(), PlanetId = r.ReadInt32(), TargetId = r.ReadInt32(),
+                        EntityId = r.ReadInt32(), ItemId = r.ReadInt32(), Count = r.ReadInt32(), Inc = r.ReadInt32(),
+                        LevelDelta = r.ReadInt32(), ToHand = r.ReadBoolean()
+                    };
+                    if (request.RequestId <= 0 || request.Kind < InstallModule || request.Kind > ReplaceModule) return;
+                    SendResult(context.SenderPlayerId, Execute(request));
+                });
+            });
+            Multiplayer.RegisterPacket(ResultId, MODGUID, (payload, context) => {
+                if (!Multiplayer.IsClient || !context.SenderIsHost) return;
+                Multiplayer.Read(payload, r => Receive(new OrbitalRingItemResult {
+                    RequestId = r.ReadInt64(), ItemId = r.ReadInt32(), Count = r.ReadInt32(), Inc = r.ReadInt32(), ToHand = r.ReadBoolean()
+                }));
+            });
+        }
+
+        private static void SendResult(ushort player, OrbitalRingItemResult result)
+        {
+            Multiplayer.SendPacketToPlayer(player, ResultId, w => {
+                w.Write(result.RequestId);
+                w.Write(result.ItemId);
+                w.Write(result.Count);
+                w.Write(result.Inc);
+                w.Write(result.ToHand);
+            });
+        }
 
         /// <summary>丢弃结束会话的请求。未收到回执时不擅自退款，避免已在主机入库的物品被复制。</summary>
         internal static void Reset() => Pending.Clear();
@@ -31,7 +63,7 @@ namespace ProjectOrbitalRing.Utils
         /// <returns>是否已由联机流程接管。</returns>
         internal static bool ClickModule(FactorySystem factory, int assemblerId, Player player)
         {
-            if (!NebulaModAPI.IsMultiplayerActive) return false;
+            if (!Multiplayer.IsMultiplayerActive) return false;
             if (player == null) return true;
             if (player.inhandItemId == 0 || player.inhandItemCount <= 0) {
                 Remove(factory, assemblerId, player, true);
@@ -49,7 +81,7 @@ namespace ProjectOrbitalRing.Utils
         /// <param name="bundle">原版快捷填充携带的物品包。</param>
         internal static void Install(FactorySystem factory, int assemblerId, Player player, bool fromPackage, ItemBundle bundle)
         {
-            if (MultiplayerSync.IsRemoteFactoryRequest || !TryGetAssembler(factory?.planet.id ?? 0, assemblerId, out _)) return;
+            if (Multiplayer.IsHandlingRemoteRequest || !TryGetAssembler(factory?.planet.id ?? 0, assemblerId, out _)) return;
             ref AssemblerComponent assembler = ref factory.assemblerPool[assemblerId];
             AssemblerModuleData data = AssemblerModulePatches.GetAssemblerModuleData(factory, assemblerId);
             int required = AssemblerModulePatches.GetModuleId(assembler.recipeId);
@@ -83,11 +115,10 @@ namespace ProjectOrbitalRing.Utils
                 Kind = RemoveModule, PlanetId = factory.planet.id, TargetId = assemblerId,
                 EntityId = factory.assemblerPool[assemblerId].entityId, ToHand = toHand
             };
-            if (MultiplayerSync.IsRemoteFactoryRequest) {
-                if (!MultiplayerSync.IsHost) return;
-                int author = NebulaModAPI.MultiplayerSession.Factories.PacketAuthor;
-                OrbitalRingItemResult result = Execute(request);
-                NebulaModAPI.MultiplayerSession.Network.SendToMatching(result, p => p.Id == author);
+            if (Multiplayer.IsHandlingRemoteRequest) {
+                ushort author = Multiplayer.RemoteRequestAuthor;
+                if (!Multiplayer.IsHost || author == 0) return;
+                SendResult(author, Execute(request));
             } else {
                 Submit(request, player);
             }
@@ -100,7 +131,7 @@ namespace ProjectOrbitalRing.Utils
         /// <param name="levelDelta">等级差：正数升级，负数降级。</param>
         internal static void SwapModule(FactorySystem factory, int assemblerId, Player player, int levelDelta)
         {
-            if (MultiplayerSync.IsRemoteFactoryRequest || player == null) return;
+            if (Multiplayer.IsHandlingRemoteRequest || player == null) return;
             if (!TryGetAssembler(factory?.planet.id ?? 0, assemblerId, out _)) return;
             if (!AssemblerModulePatches.TryGetAssemblerModuleData(factory, assemblerId, out AssemblerModuleData data) ||
                 data.ItemId == 0 || data.ItemCount != 1) return;
@@ -124,7 +155,7 @@ namespace ProjectOrbitalRing.Utils
         /// <param name="player">实际操作者。</param>
         internal static void Deposit(int planetId, int ringId, Player player)
         {
-            if (MultiplayerSync.IsRemoteFactoryRequest) return;
+            if (Multiplayer.IsHandlingRemoteRequest) return;
             int itemId = player.inhandItemId;
             int count = player.inhandItemCount;
             player.TakeItemFromPlayer(ref itemId, ref count, out int inc, false, null);
@@ -150,9 +181,25 @@ namespace ProjectOrbitalRing.Utils
         private static void Submit(OrbitalRingItemRequest request, Player player)
         {
             request.RequestId = ++nextRequest;
-            if (MultiplayerSync.IsClient) {
-                Pending.Add(request.RequestId, request);
-                MultiplayerSync.Send(request);
+            if (Multiplayer.IsClient) {
+                Pending.Add(request.RequestId);
+                bool sent = Multiplayer.SendPacket(RequestPacketId, w => {
+                    w.Write(request.RequestId);
+                    w.Write(request.Kind);
+                    w.Write(request.PlanetId);
+                    w.Write(request.TargetId);
+                    w.Write(request.EntityId);
+                    w.Write(request.ItemId);
+                    w.Write(request.Count);
+                    w.Write(request.Inc);
+                    w.Write(request.LevelDelta);
+                    w.Write(request.ToHand);
+                }, MultiplayerSendTarget.Host);
+                if (!sent && Pending.Remove(request.RequestId) && request.Kind != WithdrawStorage) {
+                    Deliver(new OrbitalRingItemResult {
+                        ItemId = request.ItemId, Count = request.Count, Inc = request.Inc, ToHand = request.ToHand
+                    }, player);
+                }
             } else {
                 Deliver(Execute(request), player);
             }
@@ -342,27 +389,5 @@ namespace ProjectOrbitalRing.Utils
         public int Inc { get; set; }
         /// <summary>是否优先使用空手持槽。</summary>
         public bool ToHand { get; set; }
-    }
-
-    /// <summary>主机处理实物请求，并仅向该连接返还实物。</summary>
-    [RegisterPacketProcessor]
-    public sealed class OrbitalRingItemRequestProcessor : BasePacketProcessor<OrbitalRingItemRequest>
-    {
-        /// <inheritdoc />
-        public override void ProcessPacket(OrbitalRingItemRequest packet, INebulaConnection connection)
-        {
-            if (IsHost && packet != null && packet.RequestId > 0) connection.SendPacket(MultiplayerTransfers.Execute(packet));
-        }
-    }
-
-    /// <summary>客户端消费自己的实物回执。</summary>
-    [RegisterPacketProcessor]
-    public sealed class OrbitalRingItemResultProcessor : BasePacketProcessor<OrbitalRingItemResult>
-    {
-        /// <inheritdoc />
-        public override void ProcessPacket(OrbitalRingItemResult packet, INebulaConnection connection)
-        {
-            if (!IsHost && packet != null) MultiplayerTransfers.Receive(packet);
-        }
     }
 }

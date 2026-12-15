@@ -4,7 +4,6 @@ using ProjectOrbitalRing.Utils;
 using System;
 using System.IO;
 using System.Linq;
-using static ProjectOrbitalRing.ProjectOrbitalRing;
 using static ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech.AddUpgradeTech;
 using System.Collections.Generic;
 using System.Reflection.Emit;
@@ -25,7 +24,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
                                       Items3 = { 6001, 6002, 6003, },
                                       Items2 = { 6001, 6002, };
 
-        internal static void ModifyUpgradeTeches()
+        internal static void ModifyUpgradeTeches(DSPCore.ProtoPhaseContext data)
         {
             TechProto tech = LDB.techs.Select(ProtoID.T批量建造1);
             tech.IsLabTech = true;
@@ -123,7 +122,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
             ModifyFleetUpgradeTechs();
             ModifyECMUpgradeTechs();
 
-            AddUpgradeTechs();
+            AddUpgradeTechs(data);
 
             for (int i = 3701; i <= 3706; i++)
             {
@@ -135,7 +134,7 @@ namespace ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech
         internal static void ModifyAllUpgradeTechs()
         {
             foreach (TechProto techProto in LDB.techs.dataArray) {
-                if (techProto.ID < 2000)
+                if (techProto.page != (int)DSPCore.TechPage.Upgrade)
                     continue;
 
                 int[] items = techProto.Items;
