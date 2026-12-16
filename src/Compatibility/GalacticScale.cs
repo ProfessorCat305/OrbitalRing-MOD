@@ -447,10 +447,12 @@ namespace ProjectOrbitalRing.Compatibility
 
             matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)15));
 
-            matcher.SetOperandAndAdvance(AddVeinPatches.VeinTypeCount);
+            matcher.SetAndAdvance(OpCodes.Call, AccessTools.PropertyGetter(typeof(AddVeinPatches), nameof(AddVeinPatches.VeinTypeCount)));
 
             return matcher.InstructionEnumeration();
         }
+
+        private static int GetVeinArrayLength() => AddVeinPatches.VeinTypeCount + 1;
 
         public static IEnumerable<CodeInstruction> DisableVeins_Transpiler(IEnumerable<CodeInstruction> instructions)
         {
@@ -458,13 +460,13 @@ namespace ProjectOrbitalRing.Compatibility
 
             matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)16));
 
-            int veinTypeArrayLength = AddVeinPatches.VeinTypeCount + 1;
+            var length = AccessTools.Method(typeof(GalacticScale), nameof(GetVeinArrayLength));
 
-            matcher.SetOperandAndAdvance(veinTypeArrayLength);
+            matcher.SetAndAdvance(OpCodes.Call, length);
 
             matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)16));
 
-            matcher.SetOperandAndAdvance(veinTypeArrayLength);
+            matcher.SetAndAdvance(OpCodes.Call, length);
 
             return matcher.InstructionEnumeration();
         }
@@ -507,7 +509,7 @@ namespace ProjectOrbitalRing.Compatibility
             object addLabel = matcher.Clone().MatchBack(false, new CodeMatch(OpCodes.Brfalse)).Operand;
 
             matcher.Advance(2).InsertAndAdvance(new CodeInstruction(OpCodes.Beq, addLabel), new CodeInstruction(OpCodes.Ldloc_S, index),
-                new CodeInstruction(OpCodes.Ldc_I4_S, AddVeinPatches.VeinTypeCount));
+                new CodeInstruction(OpCodes.Call, AccessTools.PropertyGetter(typeof(AddVeinPatches), nameof(AddVeinPatches.VeinTypeCount))));
 
             return matcher.InstructionEnumeration();
         }
@@ -538,7 +540,7 @@ namespace ProjectOrbitalRing.Compatibility
                     AccessTools.Method(typeof(AddVeinPatches), nameof(AddVeinPatches.OnStarDataSet_ChangeVeinData_IndexPatches))),
                 new CodeInstruction(OpCodes.Stloc_S, index));
 
-            matcher.Advance(1).SetOperandAndAdvance(AddVeinPatches.VeinTypeCount);
+            matcher.Advance(1).SetAndAdvance(OpCodes.Call, AccessTools.PropertyGetter(typeof(AddVeinPatches), nameof(AddVeinPatches.VeinTypeCount)));
 
             return matcher.InstructionEnumeration();
         }
