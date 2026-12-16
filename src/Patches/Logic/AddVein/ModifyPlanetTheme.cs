@@ -1,69 +1,84 @@
-﻿using System;
-using System.Linq;
-using System.Reflection;
+﻿using DSPCore;
 using HarmonyLib;
 using ProjectOrbitalRing.Utils;
-using UnityEngine;
 
 namespace ProjectOrbitalRing.Patches.Logic.AddVein
 {
     internal static partial class ModifyPlanetTheme
     {
-        internal static void ModifyPlanetThemeDataVanilla()
+        internal static void ModifyThemeVanilla(ThemeProto theme)
         {
-            foreach (ThemeProto theme in LDB.themes.dataArray) ModifyThemeVanilla(theme);
+            ModifyResources(theme);
+            if (theme.PlanetType == EPlanetType.Gas) return;
+
+            switch (theme.ID)
+            {
+                case 6:
+                    theme.BriefIntroduction = "干旱荒漠介绍";
+                    break;
+                case 8:
+                    theme.BriefIntroduction = "海洋丛林介绍";
+                    break;
+                case 9:
+                    theme.WaterItemId = ProtoID.I岩浆;
+                    break;
+                case 10:
+                    theme.BriefIntroduction = "冰原冻土介绍";
+                    theme.WaterItemId = ProtoID.I甲烷;
+                    theme.WaterHeight = -0.5f;
+                    theme.Distribute = EThemeDistribute.Interstellar;
+                    break;
+                case 17:
+                    theme.DisplayName = "黑海盐滩类型";
+                    theme.displayName = theme.DisplayName.TranslateFromJson();
+                    theme.WaterItemId = ProtoID.I原油;
+                    theme.WaterHeight = 0f;
+                    theme.Distribute = EThemeDistribute.Interstellar;
+                    theme.oceanMat = LDB.themes.Select(8).oceanMat;
+                    break;
+                case 19:
+                    theme.Wind = 8;
+                    break;
+                case 25:
+                    theme.BriefIntroduction = "潘多拉沼泽介绍";
+                    break;
+            }
         }
 
-        private static void ModifyThemeVanilla(ThemeProto theme)
+        internal static void ModifyResources(ThemeProto theme)
         {
             if (theme.PlanetType == EPlanetType.Gas) {
-                GasGiantModify(ref theme.GasItems, ref theme.GasSpeeds);
+                var items = theme.GasItems;
+                var speeds = theme.GasSpeeds;
+                if (items?.Length != 2 || speeds?.Length != 2) return;
+
+                int second;
+                if (items[0] == ProtoID.I可燃冰 && items[1] == ProtoID.I氢) second = ProtoID.I甲烷;
+                else if (items[0] == ProtoID.I氢 && items[1] == ProtoID.I重氢) second = ProtoID.I重氢;
+                else return;
+
+                theme.SetGasGiantResources(new[] { ProtoID.I氢, second, ProtoID.I气云 },
+                    new[] { speeds[0], speeds[1], speeds[1] / 18 + speeds[0] / 18 });
+                return;
             }
-            else
-            {
-                ModifyThemeData(theme.ID, ref theme.VeinSpot, ref theme.VeinCount, ref theme.VeinOpacity,
-                    ref theme.RareVeins, ref theme.RareSettings);
 
-                switch (theme.ID)
-                {
-                    case 6:
-                        theme.BriefIntroduction = "干旱荒漠介绍";
-                        break;
-
-                    case 8:
-                        theme.BriefIntroduction = "海洋丛林介绍";
-                        break;
-
-                    case 9:
-                        theme.WaterItemId = ProtoID.I岩浆;
-                        break;
-
-                    case 10:
-                        theme.BriefIntroduction = "冰原冻土介绍";
-                        theme.WaterItemId = 6205; // 甲烷
-                        theme.WaterHeight = -0.5f;
-                        theme.Distribute = EThemeDistribute.Interstellar;
-                        break;
-
-                    case 17:
-                        theme.DisplayName = "黑海盐滩类型"; 
-                        theme.displayName = theme.DisplayName.TranslateFromJson();
-                        theme.WaterItemId = ProtoID.I原油;
-                        theme.WaterHeight = 0.0f;
-                        theme.Distribute = EThemeDistribute.Interstellar;
-                        //theme.Algos = new[] { 3, };
-                        theme.oceanMat = LDB.themes.Select(8).oceanMat;
-
-                        break;
-
-                    case 19:
-                        theme.Wind = 8;
-                        break;
-                    case 25:
-                        theme.BriefIntroduction = "潘多拉沼泽介绍";
-                        break;
-                }
+            if (!ThemeDatas.TryGetValue(theme.ID, out var data)) return;
+            for (int i = 0; i < data.VeinIndices.Length; i++) {
+                theme.SetVeinDistribution(data.VeinIndices[i] + 1, data.VeinSpot[i], data.VeinCount[i], data.VeinOpacity[i]);
             }
+
+            // 原版珍奇矿按主题内的槽位覆盖，新增珍奇矿直接按矿脉 ID 写入。
+            for (int i = 0; i < data.VanillaRareIndices.Length; i++) {
+                int slot = data.VanillaRareIndices[i];
+                if (theme.RareVeins != null && slot < theme.RareVeins.Length)
+                    SetRare(theme.RareVeins[slot], data.VanillaRareSettings, i * 4);
+            }
+            for (int i = 0; i < data.RareVeins.Length; i++) {
+                SetRare(data.RareVeins[i], data.RareSettings, i * 4);
+            }
+
+            void SetRare(int id, float[] values, int offset) => theme.SetRareVein(id,
+                values[offset], values[offset + 1], values[offset + 2], values[offset + 3]);
         }
 
         [HarmonyPatch(typeof(PlanetAlgorithm), nameof(PlanetAlgorithm.CalcWaterPercent))]
@@ -71,59 +86,10 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
         public static void PlanetAlgorithm_RegenerateTerrain(PlanetAlgorithm __instance)
         {
             PlanetData planet = __instance.planet;
-
-            switch (planet.waterItemId) {
-                case ProtoID.I原油:
-                    var planetAlgorithm3 = new PlanetAlgorithm3();
-                    planetAlgorithm3.Reset(planet.seed, planet);
-                    planetAlgorithm3.GenerateTerrain(planet.mod_x, planet.mod_y);
-                    break;
-            }
-        }
-
-        internal static void GasGiantModify(ref int[] items, ref float[] speeds)
-        {
-            if (items.Length != 2)
-            {
-                return;
-            }
-
-            if (items[0] == ProtoID.I可燃冰 && items[1] == ProtoID.I氢)
-            {
-                items = new[] { ProtoID.I氢, ProtoID.I甲烷, ProtoID.I气云, };
-                speeds = new float[] { speeds[0], speeds[1], (speeds[1] / 18) + (speeds[0] / 18), };
-            } else if (items[0] == ProtoID.I氢 && items[1] == ProtoID.I重氢) {
-                items = new[] { ProtoID.I氢, ProtoID.I重氢, ProtoID.I气云, };
-                speeds = new float[] { speeds[0], speeds[1], (speeds[1] / 18) + (speeds[0] / 18), };
-            }
-        }
-
-        internal static void ModifyThemeData(int themeId, ref int[] spots, ref float[] counts,
-            ref float[] richness, ref int[] rareVeins, ref float[] rareSettings)
-        {
-            Array.Resize(ref spots, 16);
-            Array.Resize(ref counts, 16);
-            Array.Resize(ref richness, 16);
-
-            if (ThemeDatas.TryGetValue(themeId, out ThemeData value))
-            {
-
-                for (int i = 0; i < value.VeinId.Length; i++)
-                {
-                    spots[value.VeinId[i]] = value.VeinSpot[i];
-                    counts[value.VeinId[i]] = value.VeinCount[i];
-                    richness[value.VeinId[i]] = value.VeinOpacity[i];
-                }
-                for (int i = 0; i < value.VanillaRareVeins.Length; i++)
-                {
-                    rareSettings[value.VanillaRareVeins[i] * 4] = value.VanillaRareSettings[i * 4];
-                    rareSettings[value.VanillaRareVeins[i] * 4 + 1] = value.VanillaRareSettings[i * 4 + 1];
-                    rareSettings[value.VanillaRareVeins[i] * 4 + 2] = value.VanillaRareSettings[i * 4 + 2];
-                    rareSettings[value.VanillaRareVeins[i] * 4 + 3] = value.VanillaRareSettings[i * 4 + 3];
-                }
-                rareVeins = rareVeins.Concat(value.RareVeins).ToArray();
-                rareSettings = rareSettings.Concat(value.RareSettings).ToArray();
-            }
+            if (planet.waterItemId != ProtoID.I原油) return;
+            var planetAlgorithm3 = new PlanetAlgorithm3();
+            planetAlgorithm3.Reset(planet.seed, planet);
+            planetAlgorithm3.GenerateTerrain(planet.mod_x, planet.mod_y);
         }
     }
 }

@@ -12,6 +12,8 @@ namespace ProjectOrbitalRing.Utils
 {
     internal static class CopyModelUtils
     {
+        internal const EAmmoType LocalPlasma = (EAmmoType)7;
+
         internal static void AddCopiedModelProto()
         {
             //CopyModelProto(50, ProtoID.M轨道熔炼站, Color.HSVToRGB(0.0710f, 0.7412f, 0.8941f));
@@ -608,7 +610,7 @@ namespace ProjectOrbitalRing.Utils
             turretNeed[1] = ProtoID.I钢芯弹箱;
             turretNeed[2] = ProtoID.I超合金弹箱;
 
-            turretNeed = ref ItemProto.turretNeeds[(int)EAmmoType.LocalPlasma];
+            turretNeed = ref ItemProto.turretNeeds[(int)LocalPlasma];
             turretNeed = new int[] { ProtoID.I氘核轨道弹, 0, 0 };
         }
 
@@ -619,7 +621,7 @@ namespace ProjectOrbitalRing.Utils
             item.prefabDesc.stationShipPos = new Vector3(0f, 100f, 0f);
 
             item = LDB.items.Select(3010);
-            item.prefabDesc.turretAmmoType = EAmmoType.LocalPlasma;
+            item.prefabDesc.turretAmmoType = LocalPlasma;
             //LDB.items.Select(ProtoID.I水).recipes = new List<RecipeProto> { LDB.recipes.Select(ProtoID.R海水淡化), };
             //LDB.items.Select(ProtoID.I氢).isRaw = true;
 

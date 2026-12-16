@@ -84,50 +84,7 @@ namespace ProjectOrbitalRing.Patches.Logic
             return matcher.InstructionEnumeration();
         }
 
-        //[HarmonyPatch(typeof(UITechTree), nameof(UITechTree.OnTechUnlocked))]
-        //[HarmonyPostfix]
-        //public static void UITechTree_OnQueueUpdate_Postfix(UITechTree __instance)
-        //{
-        //    if (!ProjectOrbitalRing.HideTechModeEntry.Value) { return; }
-
-        //    RefreshNode(__instance);
-        //}
-
-        //[HarmonyPatch(typeof(UITechTree), nameof(UITechTree.OnPageChanged))]
-        //[HarmonyPostfix]
-        //public static void UITechTree_OnPageChanged_Postfix(UITechTree __instance)
-        //{
-        //    if (!ProjectOrbitalRing.HideTechModeEntry.Value) { return; }
-
-        //    if (__instance.page != 0) { return; }
-
-        //    RefreshNode(__instance);
-        //}
-
-        //private static void RefreshNode(UITechTree __instance)
-        //{
-        //    GameHistoryData history = GameMain.history;
-
-        //    foreach ((int tech, UITechNode node) in __instance.nodes)
-        //    {
-        //        if (tech > 1999 || node == null || node.techProto.IsHiddenTech) { continue; }
-
-        //        bool techUnlocked = history.TechUnlocked(tech);
-        //        node.gameObject.SetActive(techUnlocked || node.techProto.PreTechs.Any(history.TechUnlocked));
-
-        //        if (node.techProto.postTechArray.Length > 0) { node.connGroup.gameObject.SetActive(techUnlocked); }
-        //    }
-        //}
-
-        [HarmonyPatch(typeof(UITechNode), nameof(UITechNode.HasPrerequisite))]
-        [HarmonyPatch(typeof(UITechNode), nameof(UITechNode.DeterminePrerequisiteSuffice))]
-        [HarmonyPrefix]
-        public static bool UITechNode_Prerequisite_Prefix(ref bool __result)
-        {
-            __result = false;
-            return false;
-        }
-
+        // 原版在节点初始化时直接按科技等级读取元数据需求，早于前置判定。
         [HarmonyPatch(typeof(UITechNode), nameof(UITechNode.SetTechPrerequisite))]
         [HarmonyPrefix]
         public static bool UITechNode_Prerequisite_Prefix() => false;

@@ -1,8 +1,6 @@
 ﻿using System.IO;
-using System.Reflection;
 using BepInEx;
 using BepInEx.Logging;
-using HarmonyLib;
 using ProjectOrbitalRing.Patches.UI;
 using ProjectOrbitalRing.Utils;
 using UnityEngine;
@@ -34,7 +32,11 @@ namespace ProjectOrbitalRing.Compatibility
         public const string MODGUID = "org.ProfessorCat305.OrbitalRing.InstallationCheck";
         public const string MODNAME = "OrbitalRing.InstallationCheck";
         public const string PreferBepinExVersion = "5.4.17";
-        private static bool MessageShown, PreloaderInstalled, BepinExVersionMatch;
+        private static bool MessageShown, BepinExVersionMatch;
+        internal static bool PreloaderInstalled { get; } =
+            typeof(PlanetData).GetField("birthResourcePoint2")?.FieldType == typeof(Vector3) &&
+            typeof(PlanetData).GetField("birthResourcePoint3")?.FieldType == typeof(Vector3) &&
+            typeof(PlanetData).GetField("birthResourcePoint4")?.FieldType == typeof(Vector3);
 
         internal static ManualLogSource logger;
 
@@ -48,12 +50,9 @@ namespace ProjectOrbitalRing.Compatibility
 
             BepinExVersionMatch = currentVersion == PreferBepinExVersion;
 
-            FieldInfo birthResourcePoint2 = AccessTools.DeclaredField(typeof(PlanetData), nameof(PlanetData.birthResourcePoint2));
-            PreloaderInstalled = birthResourcePoint2 != null;
-
             DSPCore.Protos.DataFinalFixes(MODGUID, _ => OnMainMenuOpen(), priority: int.MaxValue);
 
-            AwakeCompatibilityPatchers();
+            if (PreloaderInstalled) AwakeCompatibilityPatchers();
         }
 
         public static void AwakeCompatibilityPatchers()

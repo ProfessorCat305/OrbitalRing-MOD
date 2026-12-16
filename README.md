@@ -6,11 +6,11 @@ This Mod has completely restructured the recipes and technology tree, and custom
 
 ## 安装与存档 | Installation and saves
 
-单机游玩只需安装 BepInEx、DSPCore 和星环。请保留星环与 DSPCore 各自的 `patchers` 文件。联机时，房主和所有玩家都要安装 Nebula 并启用 `DSPCore.NebulaAdapter`。
+单机游玩只需安装 BepInEx、DSPCore 和星环。请保留 DSPCore 的 `patchers` 目录。手动升级时，请移除旧版星环的 `ProjectOrbitalRing.Preloader.dll`。联机时，房主和所有玩家都要安装 Nebula 并启用 `DSPCore.NebulaAdapter`。
 
 首次载入旧档时，请把同名 `.moddsv` 和 `.dsv` 放在一起。确认星环状态正常后另存一次，之后分享或备份存档时请一起复制 `.dsv` 和 `.dspcore`。
 
-For single-player, install BepInEx, DSPCore and Orbital Ring. Keep the patchers from both Orbital Ring and DSPCore. For multiplayer, the host and all players must also install Nebula and enable `DSPCore.NebulaAdapter`.
+For single-player, install BepInEx, DSPCore and Orbital Ring. Keep the `patchers` directory from DSPCore. When upgrading manually, remove the old `ProjectOrbitalRing.Preloader.dll`. For multiplayer, the host and all players must also install Nebula and enable `DSPCore.NebulaAdapter`.
 
 When loading an older save, keep its matching `.moddsv` beside the `.dsv`. Check your Orbital Ring state and save under a new name. Include both `.dsv` and `.dspcore` when sharing or backing up the new save.
 

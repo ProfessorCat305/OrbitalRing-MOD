@@ -1,7 +1,5 @@
 ﻿using HarmonyLib;
 using ProjectOrbitalRing.Utils;
-using UnityEngine;
-using UnityEngine.UI;
 
 // ReSharper disable InconsistentNaming
 // ReSharper disable LoopCanBePartlyConvertedToQuery
@@ -10,61 +8,14 @@ namespace ProjectOrbitalRing.Patches.Logic
 {
     public static class FastStartOptionPatches
     {
-        private static UIToggle _fastStartToggle;
-
-        private static void Init()
-        {
-            //var gameObject = GameObject.Find("UI Root/Overlay Canvas/Galaxy Select/setting-group");
-            //GameObject fastStartObj =
-            //    Object.Instantiate(GameObject.Find("UI Root/Overlay Canvas/Galaxy Select/setting-group/sandbox-mode/"),
-            //        gameObject.transform, false);
-
-            //for (var i = 5; i < gameObject.transform.childCount; i++)
-            //{
-            //    Transform transform = gameObject.transform.GetChild(i);
-            //    Transform transform1 = transform.transform;
-            //    Vector3 localPosition = transform1.localPosition;
-
-            //    localPosition = new Vector3(localPosition.x, localPosition.y - 36, localPosition.z);
-            //    transform1.localPosition = localPosition;
-            //}
-
-            //fastStartObj.name = "fast-start-mode";
-            //fastStartObj.transform.localPosition = new Vector3(0, -244, 0);
-            //Object.DestroyImmediate(fastStartObj.GetComponent<Localizer>());
-            //UIButton button = fastStartObj.GetComponentInChildren<UIButton>();
-            //button.tips.tipTitle = "快速开局".TranslateFromJson();
-            //button.tips.tipText = "快速开局描述".TranslateFromJson();
-            //fastStartObj.GetComponent<Text>().text = "快速开局".TranslateFromJson();
-            //_fastStartToggle = fastStartObj.GetComponentInChildren<UIToggle>();
-            //_fastStartToggle.isOn = false;
-            //_fastStartToggle.toggle.onValueChanged.RemoveAllListeners();
-            //_fastStartToggle.toggle.onValueChanged.AddListener(OnToggleValueChanged);
-        }
-
-        private static void OnToggleValueChanged(bool value) => UIRoot._instance.galaxySelect.gameDesc.isFastStartMode = value;
-
-        [HarmonyPatch(typeof(UIGalaxySelect), nameof(UIGalaxySelect.UpdateUIDisplay))]
-        [HarmonyPostfix]
-        public static void UIGalaxySelect_UpdateUIDisplay_Postfix(UIGalaxySelect __instance)
-        {
-            if (_fastStartToggle) _fastStartToggle.isOn = __instance.gameDesc.isFastStartMode;
-        }
-
-        [HarmonyPostfix]
-        [HarmonyPatch(typeof(UIGalaxySelect), nameof(UIGalaxySelect._OnOpen))]
-        public static void UIGalaxySelect_OnOpen()
-        {
-            //if (!_fastStartToggle) Init();
-
-            //_fastStartToggle.isOn = false;
-        }
+        // 兼容由旧版补丁提供的快速开局开关。原版 GameDesc 没有这个字段。
+        private static readonly System.Reflection.FieldInfo FastStart = typeof(GameDesc).GetField("isFastStartMode");
 
         [HarmonyPatch(typeof(GameData), nameof(GameData.SetForNewGame))]
         [HarmonyPostfix]
         public static void SetForNewGame(GameData __instance)
         {
-            if (DSPGame.IsMenuDemo || !__instance.gameDesc.isFastStartMode) return;
+            if (DSPGame.IsMenuDemo || FastStart?.GetValue(__instance.gameDesc) is not true) return;
 
             foreach (TechProto proto in LDB.techs.dataArray)
             {

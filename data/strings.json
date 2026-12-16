@@ -7881,11 +7881,11 @@
     },
     {
         "Name": "PreloaderNotInstalled",
-        "ZHCN": "⚠ 未检测到星环patch补丁！请检查您是否正确安装了星环mod。",
-        "ENUS": "⚠ OrbitalRing Preloader patch has not been detected, please check your installation, make sure you followed installation instructions correctly.",
-        "FRFR": "⚠ Correctif de préchargement OrbitalRing introuvable. Vérifiez l'installation du mod.",
-        "DEDE": "⚠ OrbitalRing-Preloaderpatch nicht gefunden. Bitte Installation prüfen.",
-        "JAJP": "⚠ 星環のプリロードパッチが見つからない。MODの導入を確認してください。"
+        "ZHCN": "⚠ 星环缺少出生点资源字段。请更新 DSPCore，确认已安装 patchers 目录中的 DSPCore.Preloader.dll 后重启游戏。",
+        "ENUS": "⚠ Orbital Ring could not find the starting resource fields. Update DSPCore, check that DSPCore.Preloader.dll is installed under patchers, and restart the game.",
+        "FRFR": "⚠ Les champs des ressources de départ sont introuvables. Mettez à jour DSPCore, vérifiez la présence de DSPCore.Preloader.dll dans le dossier patchers et redémarrez le jeu.",
+        "DEDE": "⚠ Die Felder für Startressourcen fehlen. Bitte DSPCore aktualisieren, die Installation von DSPCore.Preloader.dll im Ordner patchers prüfen und das Spiel neu starten.",
+        "JAJP": "⚠ 初期資源用のフィールドが見つかりません。DSPCore を更新し、patchers フォルダーに DSPCore.Preloader.dll があることを確認してからゲームを再起動してください。"
     },
     {
         "Name": "ProjectOrbitalRingNotLoaded",

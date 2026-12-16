@@ -12,7 +12,7 @@ namespace ProjectOrbitalRing.Patches.Logic.BattleRelated
             if (__instance.DescFields[index] == 52)
             {
                 var type = __instance.prefabDesc.isTurret ? __instance.prefabDesc.turretAmmoType : __instance.AmmoType;
-                if (type == EAmmoType.Plasma || type == EAmmoType.LocalPlasma)
+                if (type == EAmmoType.Plasma || type == CopyModelUtils.LocalPlasma)
                 {
                     __result = "轨道弹".TranslateFromJson();
                 }

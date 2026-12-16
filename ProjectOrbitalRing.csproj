@@ -12,8 +12,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="preloader\**;packer\**" />
-    <Compile Include="preloader\Version.cs" />
+    <Compile Remove="packer\**" />
     <Reference Include="DSPCore">
       <HintPath>$(DSPCoreDir)\DSPCore.dll</HintPath>
       <Private>false</Private>
@@ -71,7 +70,6 @@
 
   <ItemGroup>
     <PackageReference Include="BepInEx.Core" Version="5.4.17" />
-    <PackageReference Include="Mono.Cecil" Version="0.11.4" GeneratePathProperty="true" />
   </ItemGroup>
 
   <ItemGroup>
@@ -88,20 +86,11 @@
     <Folder Include="src\Patches\Logic\FullPowerMode\" />
   </ItemGroup>
 
-  <!-- 从原版程序集生成编译引用，注入代码与运行时 patcher 共用。 -->
   <Target Name="PublicizeAssembly" BeforeTargets="ResolveAssemblyReferences"
           Condition="'$(GameAssemblyPath)' == '$(MSBuildProjectDirectory)\obj\$(Configuration)\Assembly-CSharp-publicized.dll'"
-          Inputs="$(DSPAssemblyPath)Assembly-CSharp.dll;preloader\Preloader.cs;preloader\PrepareReference.cs;$(MSBuildProjectFullPath)"
+          Inputs="$(DSPAssemblyPath)Assembly-CSharp.dll;lib\BepInEx.AssemblyPublicizer.Cli.exe;$(MSBuildProjectFullPath)"
           Outputs="$(GameAssemblyPath)">
-    <PropertyGroup>
-      <ReferenceTool>$(IntermediateOutputPath)PrepareReference.exe</ReferenceTool>
-      <CecilPath>$(PkgMono_Cecil)\lib\net40\Mono.Cecil.dll</CecilPath>
-    </PropertyGroup>
-    <Csc Sources="preloader\Preloader.cs;preloader\PrepareReference.cs" TargetType="exe" OutputAssembly="$(ReferenceTool)"
-         References="$(DSPAssemblyPath)mscorlib.dll;$(DSPAssemblyPath)System.dll;$(DSPAssemblyPath)System.Core.dll;$(CecilPath)" />
-    <Copy SourceFiles="$(CecilPath)" DestinationFolder="$(IntermediateOutputPath)" />
-    <Exec Command="&quot;$(ReferenceTool)&quot; &quot;$(DSPAssemblyPath)Assembly-CSharp.dll&quot; &quot;$(IntermediateOutputPath)Assembly-CSharp.dll&quot;" />
-    <Exec Command="&quot;$(MSBuildProjectDirectory)\lib\BepInEx.AssemblyPublicizer.Cli.exe&quot; &quot;$(IntermediateOutputPath)Assembly-CSharp.dll&quot; --output &quot;$(GameAssemblyPath)&quot;" />
+    <Exec Command="&quot;$(MSBuildProjectDirectory)\lib\BepInEx.AssemblyPublicizer.Cli.exe&quot; &quot;$(DSPAssemblyPath)Assembly-CSharp.dll&quot; --output &quot;$(GameAssemblyPath)&quot;" />
   </Target>
 
   <Target Name="DeployMod" AfterTargets="Build" Condition="'$(DeployOnBuild)' == 'true'">

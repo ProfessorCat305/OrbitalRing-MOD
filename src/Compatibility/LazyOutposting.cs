@@ -1,11 +1,10 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using BepInEx;
 using BepInEx.Bootstrap;
 using HarmonyLib;
-using ProjectOrbitalRing.Utils;
+using ProjectOrbitalRing.Patches.Logic.AddVein;
 
 // ReSharper disable InconsistentNaming
 
@@ -49,7 +48,7 @@ namespace ProjectOrbitalRing.Compatibility
 
         public static List<EVeinType> Patch_Method_validTargets(List<EVeinType> validTargets)
         {
-            validTargets.Add(EVeinType.Graphite);
+            validTargets.Add(OrbitalVeins.Graphite);
 
             return validTargets;
         }

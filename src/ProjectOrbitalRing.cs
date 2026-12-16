@@ -54,7 +54,7 @@ namespace ProjectOrbitalRing
     {
         public const string MODGUID = "org.ProfessorCat305.OrbitalRing";
         public const string MODNAME = "OrbitalRing";
-        public const string VERSION = PluginVersion.Value;
+        public const string VERSION = "1.0.28";
         public const string DEBUGVERSION = "";
 
 
@@ -91,12 +91,23 @@ namespace ProjectOrbitalRing
         #region Configs
 
             var mod = DspCore.Bind(this);
+            RegisterStrings();
+            if (!InstallationCheckPlugin.PreloaderInstalled) {
+                enabled = false;
+                return;
+            }
+
+            OrbitalVeins.Register(mod);
+            mod.ModifyAllPlanetThemes(ModifyThemeVanilla);
+            // 7 是近程炮的需求槽。氘核轨道弹仍属于共享的 Plasma 类，供两种炮使用。
+            mod.RegisterAmmoType(mod.Guid + ":LocalPlasma", "轨道弹", customEnumValue: (int)LocalPlasma);
+            Achievements.BlockCompetitiveUpload(mod.Guid);
             mod.ClaimExclusiveDomain(ExclusiveDomains.VanillaOverhaul,
                 "ProjectOrbitalRing total overhaul of vanilla items, recipes, planets, and tech tree");
-            RegisterStrings();
-            StructuralTrackPolicy.Configure(mod.OptionsSection("Orbital tracks", MODNAME));
-            RemodelSettings.Configure(mod.OptionsSection("Remodels", MODNAME));
-            var settings = mod.OptionsSection("config", MODNAME);
+
+            StructuralTrackPolicy.Configure(mod.OptionsSection("Orbital tracks", MODNAME).ForSettingsPage());
+            RemodelSettings.Configure(mod.OptionsSection("Remodels", MODNAME).ForSettingsPage());
+            var settings = mod.OptionsSection("config", MODNAME).ForSettingsPage();
             ShowMessageBoxEntry = settings.BindBool("ShowMessageBox", true, "ShowMessageBoxAdditionalText".TranslateFromJson(),
                 new OptionUi(DisplayName: "ShowMessageBox".TranslateFromJson()));
             ProductOverflowEntry = settings.BindInt("ProductOverflow", 0, "多产物配方的停产条件");
@@ -161,7 +172,6 @@ namespace ProjectOrbitalRing
                 AddTab(mod, 3, "防御页面", "防御"),
             };
 
-            ModifyVeinData();
             mod.Save(this, CoreLoadOrder.Preload, new DspModSaveImport(Import) {
                 MaxBlockBytes = 64L * 1024 * 1024,
             });
@@ -286,7 +296,11 @@ namespace ProjectOrbitalRing
         {
             InitializeMarkerAngles();
             LDB.items.OnAfterDeserialize();
-            ModifyPlanetThemeDataVanilla();
+            var fractal = LDB.veins.Select((int)EVeinType.Fractal);
+            if (fractal?.Name == "分形硅矿") {
+                fractal.Name = "莫桑石矿";
+                fractal.Description = "I莫桑石";
+            }
             StationPrefabDescPostAdd();
             AddCopiedModelProto();
             AddEffectEmitterProto();
@@ -321,7 +335,6 @@ namespace ProjectOrbitalRing
             LDB.milestones.OnAfterDeserialize();
             LDB.journalPatterns.OnAfterDeserialize();
             LDB.themes.OnAfterDeserialize();
-            LDB.veins.OnAfterDeserialize();
 
             PrefabDescPostFix();
             OurSideHPAdjust();
@@ -332,6 +345,8 @@ namespace ProjectOrbitalRing
         {
             RegisterRecipeTypes();
             foreach (var tech in VanillaAndOrbitalRing(data.Access.Techs())) {
+                // 原版只有批量建造 2701..2706 额外检查元数据产量。
+                if (tech.ID is >= 2701 and <= 2706) tech.PrerequisiteWhen(_ => false);
                 IconSetPatches.RegisterTech(tech);
                 tech.PreTechsImplicit = (tech.PreTechsImplicit ?? Array.Empty<int>()).Except(tech.PreTechs ?? Array.Empty<int>()).ToArray();
                 tech.UnlockRecipes = (tech.UnlockRecipes ?? Array.Empty<int>()).Distinct().ToArray();
@@ -350,7 +365,6 @@ namespace ProjectOrbitalRing
             }
 
             ModifyEnemyHpUpgrade();
-            SetMinerMk2Color();
             SetChemicalRecipeFcol();
             SetEffectEmitterProto();
 

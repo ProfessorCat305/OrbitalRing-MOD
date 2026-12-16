@@ -8,7 +8,6 @@
       <HintPath>..\lib\Newtonsoft.Json.dll</HintPath>
     </Reference>
     <Reference Include="System.IO.Compression" />
-    <ProjectReference Include="..\preloader\ProjectOrbitalRing.Preloader.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\ProjectOrbitalRing.csproj" />
   </ItemGroup>
 </Project>
