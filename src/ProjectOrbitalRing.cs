@@ -347,7 +347,6 @@ namespace ProjectOrbitalRing
             foreach (var tech in VanillaAndOrbitalRing(data.Access.Techs())) {
                 // 原版只有批量建造 2701..2706 额外检查元数据产量。
                 if (tech.ID is >= 2701 and <= 2706) tech.PrerequisiteWhen(_ => false);
-                IconSetPatches.RegisterTech(tech);
                 tech.PreTechsImplicit = (tech.PreTechsImplicit ?? Array.Empty<int>()).Except(tech.PreTechs ?? Array.Empty<int>()).ToArray();
                 tech.UnlockRecipes = (tech.UnlockRecipes ?? Array.Empty<int>()).Distinct().ToArray();
             }
