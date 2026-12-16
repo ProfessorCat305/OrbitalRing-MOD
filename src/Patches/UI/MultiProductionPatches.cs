@@ -20,11 +20,8 @@ namespace ProjectOrbitalRing.Patches.UI
         [HarmonyPatch(typeof(UIReplicatorWindow), nameof(UIReplicatorWindow.OnSelectedRecipeChange))]
         public static void UIReplicatorWindow_OnSelectedRecipeChange(UIReplicatorWindow __instance)
         {
-            RecipeProto selectedRecipe = UIRoot.instance.uiGame.replicator.selectedRecipe;
-
-            if (selectedRecipe == null) return;
-
-            int results = selectedRecipe.Results.Length;
+            RecipeProto selectedRecipe = __instance.selectedRecipe;
+            int results = selectedRecipe?.Results?.Length ?? 0;
 
             if (results <= 2)
             {
@@ -114,9 +111,7 @@ namespace ProjectOrbitalRing.Patches.UI
 
             if (assembler.id != __instance.assemblerId) return;
 
-            if (assembler.recipeId == 0) return;
-
-            int results = assembler.recipeExecuteData.products.Length;
+            int results = assembler.recipeId == 0 ? 0 : assembler.recipeExecuteData.products.Length;
 
             if (results <= 2)
             {
@@ -148,16 +143,19 @@ namespace ProjectOrbitalRing.Patches.UI
 
                         AssemblerComponent assemblerComponent = instance.factorySystem.assemblerPool[instance.assemblerId];
 
-                        if (assemblerComponent.id != instance.assemblerId || assemblerComponent.recipeId == 0
-                                                                          || assemblerComponent.recipeExecuteData.products.Length < index + 1
-                                                                          || assemblerComponent.produced[index] <= 0)
+                        if (assemblerComponent.id != instance.assemblerId || assemblerComponent.recipeId == 0) return;
+                        int[] items = assemblerComponent.recipeExecuteData.products;
+                        int[] produced = assemblerComponent.produced;
+                        if (index >= items.Length || index >= produced.Length || produced[index] <= 0) return;
+                        if (instance.player.inhandItemId > 0) {
+                            UIRealtimeTip.Popup("不能手动放入物品".Translate());
                             return;
+                        }
 
-                        int num = instance.player.TryAddItemToPackage(assemblerComponent.recipeExecuteData.products[index],
-                            assemblerComponent.produced[index], 0, false);
-                        assemblerComponent.produced[index] = 0;
-
-                        if (num > 0) UIItemup.Up(assemblerComponent.recipeExecuteData.products[index], num);
+                        // 原版会将背包装不下的部分转入配送栏或手中，返回值仅用于背包提示。
+                        int num = instance.player.TryAddItemToPackage(items[index], produced[index], 0, false);
+                        produced[index] = 0;
+                        if (num > 0) UIItemup.Up(items[index], num);
                     });
 
                     AssemblerProductIcon.Add(icon);
