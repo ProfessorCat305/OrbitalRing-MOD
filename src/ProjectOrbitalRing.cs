@@ -101,7 +101,7 @@ namespace ProjectOrbitalRing
             mod.ModifyAllPlanetThemes(ModifyThemeVanilla);
             // 7 是近程炮的需求槽。氘核轨道弹仍属于共享的 Plasma 类，供两种炮使用。
             mod.RegisterAmmoType(mod.Guid + ":LocalPlasma", "轨道弹", customEnumValue: (int)LocalPlasma);
-            Achievements.BlockCompetitiveUpload(mod.Guid);
+            mod.BlockCompetitiveUpload();
             mod.ClaimExclusiveDomain(ExclusiveDomains.VanillaOverhaul,
                 "ProjectOrbitalRing total overhaul of vanilla items, recipes, planets, and tech tree");
 
@@ -355,6 +355,7 @@ namespace ProjectOrbitalRing
 
         private static void FinishLoading()
         {
+            Patches.Logic.ModelLoadingPatches.ResolveLegacyModels();
             RestoreItemTypes();
             StationPrefabDescPostAdd810();
             // 到此时其他模组的模型也已经完成 Preload。

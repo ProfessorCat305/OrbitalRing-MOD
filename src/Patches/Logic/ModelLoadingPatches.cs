@@ -1,52 +1,50 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Reflection.Emit;
+﻿using System.Collections.Generic;
+using DSPCore;
 using HarmonyLib;
-
-// ReSharper disable InconsistentNaming
 
 namespace ProjectOrbitalRing.Patches.Logic
 {
     public static class ModelLoadingPatches
     {
-        private static readonly Func<short, short> ModelIdMigrationAction = modelIndex =>
-        {
-            if (modelIndex > 500 && modelIndex < 520) modelIndex += 300;
+        // 旧版星环模型与其他模组共用编号段，按本模组登记的物品和旧模型组合识别。
+        private static readonly Dictionary<int, short> LegacyModels = new Dictionary<int, short>();
 
-            return modelIndex;
-        };
+        internal static void ResolveLegacyModels()
+        {
+            LegacyModels.Clear();
+            var entries = ProtoIds.GetSnapshot().Entries;
+            var models = new HashSet<int>();
+            foreach (var entry in entries) {
+                if (entry.OwnerModGuid == ProjectOrbitalRing.MODGUID && entry.Kind == ProtoKind.Model &&
+                    entry.RuntimeId is >= 801 and <= 819) models.Add(entry.RuntimeId);
+            }
+            foreach (var entry in entries) {
+                if (entry.OwnerModGuid != ProjectOrbitalRing.MODGUID || entry.Kind != ProtoKind.Item) continue;
+                var item = LDB.items.Select(entry.RuntimeId);
+                if (item != null && models.Contains(item.ModelIndex)) LegacyModels[item.ID] = (short)item.ModelIndex;
+            }
+        }
+
+        private static void Migrate(int itemId, ref short modelIndex)
+        {
+            if (modelIndex is >= 501 and <= 519 && LegacyModels.TryGetValue(itemId, out short target) &&
+                modelIndex + 300 == target && LDB.items.Select(itemId)?.ModelIndex == target)
+                modelIndex = target;
+        }
 
         [HarmonyPatch(typeof(PrebuildData), nameof(PrebuildData.Import))]
-        [HarmonyTranspiler]
-        public static IEnumerable<CodeInstruction> PrebuildData_Import_Transpiler(IEnumerable<CodeInstruction> instructions)
-        {
-            var matcher = new CodeMatcher(instructions);
-            matcher.MatchForward(false,
-                new CodeMatch(OpCodes.Stfld, AccessTools.Field(typeof(PrebuildData), nameof(PrebuildData.modelIndex))));
-
-            matcher.InsertAndAdvance(Transpilers.EmitDelegate(ModelIdMigrationAction));
-
-            return matcher.InstructionEnumeration();
-        }
+        [HarmonyPostfix, HarmonyAfter(DSPCorePlugin.PluginGuid)]
+        public static void PrebuildData_Import(ref PrebuildData __instance) =>
+            Migrate(__instance.protoId, ref __instance.modelIndex);
 
         [HarmonyPatch(typeof(EntityData), nameof(EntityData.Import))]
-        [HarmonyPostfix]
-        public static void EntityData_Import(ref EntityData __instance)
-        {
-            __instance.modelIndex = ModelIdMigrationAction(__instance.modelIndex);
-        }
+        [HarmonyPostfix, HarmonyAfter(DSPCorePlugin.PluginGuid)]
+        public static void EntityData_Import(ref EntityData __instance) =>
+            Migrate(__instance.protoId, ref __instance.modelIndex);
 
         [HarmonyPatch(typeof(BlueprintBuilding), nameof(BlueprintBuilding.Import))]
-        [HarmonyTranspiler]
-        public static IEnumerable<CodeInstruction> BlueprintBuilding_Import_Transpiler(IEnumerable<CodeInstruction> instructions)
-        {
-            var matcher = new CodeMatcher(instructions);
-            matcher.MatchForward(false,
-                new CodeMatch(OpCodes.Stfld, AccessTools.Field(typeof(BlueprintBuilding), nameof(BlueprintBuilding.modelIndex))));
-
-            matcher.InsertAndAdvance(Transpilers.EmitDelegate(ModelIdMigrationAction));
-
-            return matcher.InstructionEnumeration();
-        }
+        [HarmonyPostfix, HarmonyAfter(DSPCorePlugin.PluginGuid)]
+        public static void BlueprintBuilding_Import(BlueprintBuilding __instance) =>
+            Migrate(__instance.itemId, ref __instance.modelIndex);
     }
 }
