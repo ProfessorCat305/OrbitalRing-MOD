@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using DSPCore;
 using HarmonyLib;
 using UnityEngine;
 
@@ -14,17 +15,6 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
 {
     public static partial class AddVeinPatches
     {
-        // 兼容补丁可能先于主插件安装，需为星环的存档编号预留空间。
-        internal static sbyte VeinTypeCount => (sbyte)Math.Max((int)OrbitalVeins.Ice + 1, DSPCore.Veins.GetVeinTypeCount());
-
-        // DSPCore.Preloader 在运行时添加这些字段，编译只需原版程序集。
-        private static readonly AccessTools.FieldRef<PlanetData, Vector3> BirthPoint2 =
-            AccessTools.FieldRefAccess<PlanetData, Vector3>("birthResourcePoint2");
-        internal static readonly AccessTools.FieldRef<PlanetData, Vector3> BirthPoint3 =
-            AccessTools.FieldRefAccess<PlanetData, Vector3>("birthResourcePoint3");
-        internal static readonly AccessTools.FieldRef<PlanetData, Vector3> BirthPoint4 =
-            AccessTools.FieldRefAccess<PlanetData, Vector3>("birthResourcePoint4");
-
         [HarmonyPatch(typeof(PlanetAlgorithm), nameof(PlanetAlgorithm.GenerateVeins))]
         [HarmonyPatch(typeof(PlanetAlgorithm11), nameof(PlanetAlgorithm11.GenerateVeins))]
         [HarmonyPatch(typeof(PlanetAlgorithm12), nameof(PlanetAlgorithm12.GenerateVeins))]
@@ -55,9 +45,9 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
         public static void InitBirthVeinVectors(PlanetAlgorithm algorithm)
         {
             algorithm.veinVectorTypes[3] = EVeinType.Coal;
-            algorithm.veinVectors[3] = BirthPoint3(algorithm.planet);
+            algorithm.veinVectors[3] = algorithm.planet.GetBirthResourcePoint(3);
             algorithm.veinVectorTypes[4] = EVeinType.Stone;
-            algorithm.veinVectors[4] = BirthPoint4(algorithm.planet);
+            algorithm.veinVectors[4] = algorithm.planet.GetBirthResourcePoint(4);
         }
 
 
@@ -114,16 +104,16 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
                     planet.birthResourcePoint1 = resourceDirection.normalized;
 
                     resourceDirection = candidate + thirdOffset.x * tangent + thirdOffset.y * bitangent;
-                    BirthPoint2(planet) = resourceDirection.normalized;
+                    planet.SetBirthResourcePoint(2, resourceDirection.normalized);
 
                     resourceDirection = candidate + firstOffset.x * -2 * tangent + firstOffset.y * -2 * bitangent;
-                    BirthPoint3(planet) = resourceDirection.normalized;
+                    planet.SetBirthResourcePoint(3, resourceDirection.normalized);
 
                     resourceDirection = candidate + stoneOffset.x * 2 * tangent + stoneOffset.y * 2 * bitangent;
-                    BirthPoint4(planet) = resourceDirection.normalized;
+                    planet.SetBirthResourcePoint(4, resourceDirection.normalized);
 
                     if (QueryHeightsNear(rawData, tangent, bitangent, planet.realRadius, candidate, planet.birthResourcePoint0,
-                        planet.birthResourcePoint1, BirthPoint2(planet), BirthPoint3(planet), BirthPoint4(planet)))
+                        planet.birthResourcePoint1, planet.GetBirthResourcePoint(2), planet.GetBirthResourcePoint(3), planet.GetBirthResourcePoint(4)))
                     {
                         return;
                     }

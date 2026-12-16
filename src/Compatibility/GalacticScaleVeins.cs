@@ -170,7 +170,7 @@ namespace ProjectOrbitalRing.Compatibility
 
         private static void AddThemeResources(GSVeinSettings settings, ThemeProto theme, GSPlanet body, bool birthStar)
         {
-            int resourceArrayLength = AddVeinPatches.VeinTypeCount + 1;
+            int resourceArrayLength = DSPCore.Veins.GetActiveVeinTypeCount() + 1;
             var spots = new int[resourceArrayLength];
             var counts = new float[resourceArrayLength];
             var richness = new float[resourceArrayLength];
@@ -270,7 +270,7 @@ namespace ProjectOrbitalRing.Compatibility
 
             bool birthStar = GS2.GetGSStar(planet.star).Bodies.Contains(GSSettings.BirthPlanet);
             bool allowRares = AllowsRareResources(birthStar);
-            int resourceArrayLength = AddVeinPatches.VeinTypeCount + 1;
+            int resourceArrayLength = DSPCore.Veins.GetActiveVeinTypeCount() + 1;
             var birthSpots = new int[resourceArrayLength];
             ApplyBirthResources(gsPlanet, birthStar, birthSpots, new float[resourceArrayLength], new float[resourceArrayLength]);
             GSVeinSettings requiredResources = GetRequiredResources(gsPlanet, planet.star.type, birthStar);

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using BepInEx.Bootstrap;
+using DSPCore;
 using GalacticScale;
 using HarmonyLib;
 using ProjectOrbitalRing.Patches.Logic;
@@ -308,14 +309,14 @@ namespace ProjectOrbitalRing.Compatibility
             __result.InsertRange(0, new[] {
                 new GSVeinDescriptor {
                     count = 6,
-                    position = AddVeinPatches.BirthPoint3(gsPlanet.planetData),
+                    position = gsPlanet.planetData.GetBirthResourcePoint(3),
                     rare = false,
                     type = EVeinType.Coal,
                     richness = 0.2f,
                 },
                 new GSVeinDescriptor {
                     count = 6,
-                    position = AddVeinPatches.BirthPoint4(gsPlanet.planetData),
+                    position = gsPlanet.planetData.GetBirthResourcePoint(4),
                     rare = false,
                     type = EVeinType.Stone,
                     richness = 0.2f,
@@ -333,9 +334,9 @@ namespace ProjectOrbitalRing.Compatibility
         {
             PlanetData planet = gsPlanet.planetData;
             gsPlanet.veinData.types[2] = EVeinType.Coal;
-            gsPlanet.veinData.vectors[2] = AddVeinPatches.BirthPoint3(planet);
+            gsPlanet.veinData.vectors[2] = planet.GetBirthResourcePoint(3);
             gsPlanet.veinData.types[3] = EVeinType.Stone;
-            gsPlanet.veinData.vectors[3] = AddVeinPatches.BirthPoint4(planet);
+            gsPlanet.veinData.vectors[3] = planet.GetBirthResourcePoint(4);
             gsPlanet.veinData.count = 4;
         }
 
@@ -447,12 +448,12 @@ namespace ProjectOrbitalRing.Compatibility
 
             matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)15));
 
-            matcher.SetAndAdvance(OpCodes.Call, AccessTools.PropertyGetter(typeof(AddVeinPatches), nameof(AddVeinPatches.VeinTypeCount)));
+            matcher.SetAndAdvance(OpCodes.Call, AccessTools.Method(typeof(Veins), nameof(Veins.GetActiveVeinTypeCount)));
 
             return matcher.InstructionEnumeration();
         }
 
-        private static int GetVeinArrayLength() => AddVeinPatches.VeinTypeCount + 1;
+        private static int GetVeinArrayLength() => Veins.GetActiveVeinTypeCount() + 1;
 
         public static IEnumerable<CodeInstruction> DisableVeins_Transpiler(IEnumerable<CodeInstruction> instructions)
         {
@@ -509,7 +510,7 @@ namespace ProjectOrbitalRing.Compatibility
             object addLabel = matcher.Clone().MatchBack(false, new CodeMatch(OpCodes.Brfalse)).Operand;
 
             matcher.Advance(2).InsertAndAdvance(new CodeInstruction(OpCodes.Beq, addLabel), new CodeInstruction(OpCodes.Ldloc_S, index),
-                new CodeInstruction(OpCodes.Call, AccessTools.PropertyGetter(typeof(AddVeinPatches), nameof(AddVeinPatches.VeinTypeCount))));
+                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(Veins), nameof(Veins.GetActiveVeinTypeCount))));
 
             return matcher.InstructionEnumeration();
         }
@@ -540,7 +541,7 @@ namespace ProjectOrbitalRing.Compatibility
                     AccessTools.Method(typeof(AddVeinPatches), nameof(AddVeinPatches.OnStarDataSet_ChangeVeinData_IndexPatches))),
                 new CodeInstruction(OpCodes.Stloc_S, index));
 
-            matcher.Advance(1).SetAndAdvance(OpCodes.Call, AccessTools.PropertyGetter(typeof(AddVeinPatches), nameof(AddVeinPatches.VeinTypeCount)));
+            matcher.Advance(1).SetAndAdvance(OpCodes.Call, AccessTools.Method(typeof(Veins), nameof(Veins.GetActiveVeinTypeCount)));
 
             return matcher.InstructionEnumeration();
         }

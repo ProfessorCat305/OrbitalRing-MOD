@@ -8,7 +8,7 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
     public static partial class AddVeinPatches
     {
         [HarmonyPatch(typeof(UIPlanetDetail), nameof(UIPlanetDetail.OnPlanetDataSet))]
-        [HarmonyTranspiler]
+        [HarmonyTranspiler, HarmonyBefore(DSPCore.DSPCorePlugin.PluginGuid)]
         public static IEnumerable<CodeInstruction> OnPlanetDataSet_ChangeVeinData_Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             var matcher = new CodeMatcher(instructions);
@@ -26,19 +26,17 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
             matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)15),
                 new CodeMatch(OpCodes.Blt));
 
+            // 硫磺矿已排入普通矿区，稀有矿区跳过它。循环上限由 DSPCore 接管。
             index = matcher.Operand;
-
-            object addLabel = matcher.Clone().MatchBack(false, new CodeMatch(OpCodes.Bne_Un)).Operand;
-
-            matcher.Advance(1).SetAndAdvance(OpCodes.Ldc_I4_S, (sbyte)18);
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Beq, addLabel), new CodeInstruction(OpCodes.Ldloc_S, index),
-                new CodeInstruction(OpCodes.Call, AccessTools.PropertyGetter(typeof(AddVeinPatches), nameof(VeinTypeCount))));
+            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index),
+                Transpilers.EmitDelegate<System.Func<int, int>>(id => id == (int)OrbitalVeins.IronPyrite ? id + 1 : id),
+                new CodeInstruction(OpCodes.Stloc_S, index));
 
             return matcher.InstructionEnumeration();
         }
 
         [HarmonyPatch(typeof(UIStarDetail), nameof(UIStarDetail.OnStarDataSet))]
-        [HarmonyTranspiler]
+        [HarmonyTranspiler, HarmonyBefore(DSPCore.DSPCorePlugin.PluginGuid)]
         public static IEnumerable<CodeInstruction> OnStarDataSet_ChangeVeinData_Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             var matcher = new CodeMatcher(instructions);
@@ -64,8 +62,6 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
                 new CodeInstruction(OpCodes.Call,
                     AccessTools.Method(typeof(AddVeinPatches), nameof(OnStarDataSet_ChangeVeinData_IndexPatches))),
                 new CodeInstruction(OpCodes.Stloc_S, index));
-
-            matcher.Advance(1).SetAndAdvance(OpCodes.Call, AccessTools.PropertyGetter(typeof(AddVeinPatches), nameof(VeinTypeCount)));
 
             return matcher.InstructionEnumeration();
         }

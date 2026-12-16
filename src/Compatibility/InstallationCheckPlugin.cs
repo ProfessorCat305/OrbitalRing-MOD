@@ -33,10 +33,7 @@ namespace ProjectOrbitalRing.Compatibility
         public const string MODNAME = "OrbitalRing.InstallationCheck";
         public const string PreferBepinExVersion = "5.4.17";
         private static bool MessageShown, BepinExVersionMatch;
-        internal static bool PreloaderInstalled { get; } =
-            typeof(PlanetData).GetField("birthResourcePoint2")?.FieldType == typeof(Vector3) &&
-            typeof(PlanetData).GetField("birthResourcePoint3")?.FieldType == typeof(Vector3) &&
-            typeof(PlanetData).GetField("birthResourcePoint4")?.FieldType == typeof(Vector3);
+        internal static bool PreloaderInstalled => DSPCore.PlanetBirthResourcePoints.HasInjectedSlots;
 
         internal static ManualLogSource logger;
 
