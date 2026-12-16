@@ -270,6 +270,12 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
         internal static void ApplyBirthGalaxyVeins(float radius, int bodyIndex, bool birthStar,
             int[] array, float[] array2, float[] array3)
         {
+            // 启动标题背景星系（Frame 5）早于 VFPreload 数据阶段执行，此时原版数组长度仍为 15。
+            int minLength = (int)OrbitalVeins.Ice + 1;
+            if (array == null || array2 == null || array3 == null
+                || array.Length < minLength || array2.Length < minLength || array3.Length < minLength) {
+                return;
+            }
             // 月球的矿物削减
             if (radius == 100f) {
                 array3[1] = 0.24f;
