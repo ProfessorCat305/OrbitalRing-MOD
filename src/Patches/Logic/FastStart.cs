@@ -1,26 +1,28 @@
-﻿using HarmonyLib;
+﻿using DSPCore;
 using ProjectOrbitalRing.Utils;
-
-// ReSharper disable InconsistentNaming
-// ReSharper disable LoopCanBePartlyConvertedToQuery
 
 namespace ProjectOrbitalRing.Patches.Logic
 {
-    public static class FastStartOptionPatches
+    internal static class FastStart
     {
-        // 兼容由旧版补丁提供的快速开局开关。原版 GameDesc 没有这个字段。
-        private static readonly System.Reflection.FieldInfo FastStart = typeof(GameDesc).GetField("isFastStartMode");
-
-        [HarmonyPatch(typeof(GameData), nameof(GameData.SetForNewGame))]
-        [HarmonyPostfix]
-        public static void SetForNewGame(GameData __instance)
+        internal static void Register(ModContext mod)
         {
-            if (DSPGame.IsMenuDemo || FastStart?.GetValue(__instance.gameDesc) is not true) return;
+            mod.NewGameOptions.Toggle("fastStart", "OrbitalRingFastStart", "OrbitalRingFastStartTip");
+            mod.OnNewGame(game => {
+                if (mod.NewGameOptions.IsEnabled("fastStart")) Apply(game);
+            });
+        }
+
+        private static void Apply(GameData game)
+        {
+            Player player = game.mainPlayer;
+            void AddItemToPackage(int itemId, int count) => player.TryAddItemToPackage(itemId, count, 0, false);
+            void TakeItemFromPlayer(int itemId, int count) => player.package.TakeTailItems(ref itemId, ref count, out _);
 
             foreach (TechProto proto in LDB.techs.dataArray)
             {
-                if (!GameMain.data.history.TechUnlocked(proto.ID) && NeedFastUnlock(proto.Items))
-                    GameMain.data.history.UnlockTechUnlimited(proto.ID, true);
+                if (!game.history.TechUnlocked(proto.ID) && NeedFastUnlock(proto.Items))
+                    game.history.UnlockTechUnlimited(proto.ID, true);
             }
 
             AddItemToPackage(1131, 2000); // 地基
@@ -74,7 +76,7 @@ namespace ProjectOrbitalRing.Patches.Logic
             TakeItemFromPlayer(2030, 5);
             TakeItemFromPlayer(2106, 1);
 
-            GameMain.data.mainPlayer.package.Sort();
+            player.package.Sort();
         }
 
         private static bool NeedFastUnlock(int[] items)
@@ -96,11 +98,5 @@ namespace ProjectOrbitalRing.Patches.Logic
 
             return true;
         }
-
-        private static void AddItemToPackage(int itemId, int count) =>
-            GameMain.data.mainPlayer.TryAddItemToPackage(itemId, count, 0, false);
-
-        private static void TakeItemFromPlayer(int itemId, int count) =>
-            GameMain.data.mainPlayer.package.TakeTailItems(ref itemId, ref count, out _);
     }
 }

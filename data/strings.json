@@ -1,5 +1,21 @@
 [
     {
+        "Name": "OrbitalRingFastStart",
+        "ZHCN": "快速开局",
+        "ENUS": "Fast start",
+        "FRFR": "Démarrage rapide",
+        "DEDE": "Schnellstart",
+        "JAJP": "クイックスタート"
+    },
+    {
+        "Name": "OrbitalRingFastStartTip",
+        "ZHCN": "开局解锁额外科技，并获得一批物资和建筑。",
+        "ENUS": "Start with extra technologies, supplies and buildings.",
+        "FRFR": "Commencez avec des technologies, des ressources et des bâtiments supplémentaires.",
+        "DEDE": "Starte mit zusätzlichen Technologien, Vorräten und Gebäuden.",
+        "JAJP": "追加の技術を解放し、資材と建物を受け取ってゲームを開始します。"
+    },
+    {
         "Name": "汲水地基",
         "ZHCN": "汲水地基",
         "ENUS": "Draw Water Foundation",

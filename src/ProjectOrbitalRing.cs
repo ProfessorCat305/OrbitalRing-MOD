@@ -97,6 +97,8 @@ namespace ProjectOrbitalRing
                 return;
             }
 
+            FastStart.Register(mod);
+            ResearchLabPatches.Register(mod);
             OrbitalVeins.Register(mod);
             mod.ModifyAllPlanetThemes(ModifyThemeVanilla);
             // 7 是近程炮的需求槽。氘核轨道弹仍属于共享的 Plasma 类，供两种炮使用。
@@ -157,7 +159,6 @@ namespace ProjectOrbitalRing
             Harmony.PatchAll(typeof(AirBeltAppearance));
             Harmony.PatchAll(typeof(AirBeltPowerRenderer));
 
-            ResearchLabPatches.ApplyPatch(Harmony);
             MoonPatch.ApplyPatch(Harmony);
 
             foreach (Type type in executingAssembly.GetTypes())
@@ -317,21 +318,6 @@ namespace ProjectOrbitalRing
             vegeProto.MiningChance = new float[] { 1, 1, 1, 1, 1 };
             vegeProto.Preload();
 
-            LabComponent.matrixPoints = new int[8];
-            LabComponent.matrixIds = new[]
-            {
-                ProtoID.I电气矩阵, ProtoID.I能量矩阵, ProtoID.I结构矩阵, ProtoID.I粒子矩阵,
-                ProtoID.I引力矩阵, ProtoID.I宇宙矩阵, ProtoID.I信息矩阵, ProtoID.I电磁矩阵,
-                //ProtoID.I奇点矩阵,
-            };
-
-            LabComponent.matrixShaderStates = new[]
-            {
-                0.0f, 11111.2f, 22222.2f, 33333.2f,
-                44444.2f, 55555.2f, 66666.2f, 77777.2f,
-                88888.2f, 99999.2f,
-            };
-
             LDB.milestones.OnAfterDeserialize();
             LDB.journalPatterns.OnAfterDeserialize();
             LDB.themes.OnAfterDeserialize();
@@ -356,7 +342,7 @@ namespace ProjectOrbitalRing
         private static void FinishLoading()
         {
             Patches.Logic.ModelLoadingPatches.ResolveLegacyModels();
-            RestoreItemTypes();
+            ResearchLabPatches.ConfigureLabShader();
             StationPrefabDescPostAdd810();
             // 到此时其他模组的模型也已经完成 Preload。
             if (GameMain.instance != null) {

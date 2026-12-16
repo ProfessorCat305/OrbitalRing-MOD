@@ -8,7 +8,6 @@ namespace ProjectOrbitalRing.Utils
 {
     internal static class JsonDataUtils
     {
-        private static readonly Dictionary<ItemProto, EItemType> ItemTypes = new Dictionary<ItemProto, EItemType>();
         private static readonly List<RecipeProto> CustomRecipes = new List<RecipeProto>();
         private static readonly Dictionary<int, PrefabDescJson> PrefabSettings =
             GetJsonContent<PrefabDescJson>("prefabDescs").ToDictionary(json => json.ModelID);
@@ -22,15 +21,13 @@ namespace ProjectOrbitalRing.Utils
                 tech.SetPage(TechPage.Technology);
             }
 
-            foreach (ItemProtoJson json in GetJsonContent<ItemProtoJson>("items_mod")) {
-                if (MoreMegaStructureCompatibility && json.ID >= 9480 && json.ID <= 9486) continue;
-                ItemProto item = data.RegisterItem(json.ToProto());
-                ConfigureItem(item, true);
-                if (json.Type == 12 || json.Type == 14) ItemTypes.Add(item, item.Type);
-            }
-            foreach (var group in ItemTypes.Keys.GroupBy(item => item.Type)) {
-                string id = MODGUID + ".item." + (int)group.Key;
-                GameEnums.RegisterItemType(id, MODGUID, group.First().Name, group.Select(item => item.ID).ToArray());
+            var items = GetJsonContent<ItemProtoJson>("items_mod")
+                .Where(json => !MoreMegaStructureCompatibility || json.ID < 9480 || json.ID > 9486);
+            foreach (var json in items) ConfigureItem(data.RegisterItem(json.ToProto()), true);
+            foreach (var group in items.Where(json => json.Type == 12 || json.Type == 14).GroupBy(json => json.Type)) {
+                string id = MODGUID + ".item." + group.Key;
+                GameEnums.RegisterItemType(id, MODGUID, group.First().Name, group.Select(json => json.ID).ToArray(),
+                    customEnumValue: group.Key);
             }
 
             foreach (ItemProtoJson json in GetJsonContent<ItemProtoJson>("items_vanilla")) {
@@ -85,13 +82,6 @@ namespace ProjectOrbitalRing.Utils
                     group.Select(recipe => recipe.ID).ToArray(), customEnumValue: (int)group.Key);
             }
             CustomRecipes.Clear();
-        }
-
-        internal static void RestoreItemTypes()
-        {
-            // 1A 仍把自定义物品统一标记为 Custom，星环需要区分原有的 12 和 14。
-            foreach (var pair in ItemTypes)
-                if (GameEnums.IsCustomItemType(pair.Key)) pair.Key.Type = pair.Value;
         }
 
         internal static System.Action<PrefabDesc> BundlePrefabSettings(int modelId)
