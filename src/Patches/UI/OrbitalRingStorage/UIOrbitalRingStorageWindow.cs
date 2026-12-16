@@ -8,12 +8,11 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using OrbitalRingStorageData = ProjectOrbitalRing.Patches.Logic.OrbitalRing.OrbitalRingStorage;
-using static ProjectOrbitalRing.Patches.UI.Utils.MyWindowCtl;
 using static ProjectOrbitalRing.Patches.UI.Utils.Util;
 
 namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
 {
-    public class UIOrbitalRingStorageWindow : ManualBehaviour, IPointerDownHandler
+    public class UIOrbitalRingStorageWindow : DSPCore.UiWindow, IPointerDownHandler
     {
         private const float WindowPadding = 30f;
         private const float ScreenMargin = 12f;
@@ -134,8 +133,14 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
 
         private static string T(string suffix) => ("OrbitalRingStorageWindow" + suffix).TranslateFromJson();
 
-        internal static UIOrbitalRingStorageWindow CreateWindow() =>
-            CreateWindow<UIOrbitalRingStorageWindow>("UIOrbitalRingStorageWindow", T("Title"));
+        internal static UIOrbitalRingStorageWindow CreateWindow()
+        {
+            DSPCore.UiWindow.InitBaseObject();
+            return DSPCore.UiWindowManager.CreateWindow<UIOrbitalRingStorageWindow>("UIOrbitalRingStorageWindow", T("Title"));
+        }
+
+        // 背包打开后由 LayoutWindow 按屏幕可用空间定位。
+        protected override void _OnOpen() { }
 
         internal void OpenWindow(int planetId, int ringIndex)
         {
@@ -148,7 +153,7 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
             _lastHandCount = -1;
             _lastHandInc = -1;
             _search.SetTextWithoutNotify("");
-            MyWindowCtl.OpenWindow(this);
+            Open();
             OpenInventory();
             LayoutWindow();
             if (DSPCore.Multiplayer.IsClient) DSPCore.Multiplayer.RequestPlanetData(MultiplayerSync.PlanetDataId, planetId);
@@ -156,7 +161,7 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
 
         public override void _OnCreate()
         {
-            _window = GetRectTransform(this);
+            _window = GetComponent<RectTransform>();
             _window.anchorMin = _window.anchorMax = new Vector2(0.5f, 0.5f);
             _window.pivot = new Vector2(0f, 1f);
             _window.sizeDelta = new Vector2(Width, MinimumHeight);

@@ -29,11 +29,9 @@ namespace ProjectOrbitalRing.Patches.UI.PlanetFocus
         {
             if (_planetFocusBtn) return;
 
-            ProjectOrbitalRing.PlanetFocusWindow = UIPlanetFocusWindow.CreateWindow();
-
             _planetFocusBtn = Util.CreateButton("星球特质".TranslateFromJson());
             Util.NormalizeRectWithTopLeft(_planetFocusBtn, -102, -47, __instance.planetDetail.rectTrans);
-            _planetFocusBtn.onClick += _ => ProjectOrbitalRing.PlanetFocusWindow.OpenWindow();
+            _planetFocusBtn.onClick += _ => ProjectOrbitalRing.PlanetFocusWindow.Open();
         }
 
         [HarmonyPatch(typeof(UIPlanetDetail), nameof(UIPlanetDetail.OnPlanetDataSet))]
@@ -42,7 +40,7 @@ namespace ProjectOrbitalRing.Patches.UI.PlanetFocus
         {
             if (__instance.planet == null)
             {
-                ProjectOrbitalRing.PlanetFocusWindow._Close();
+                if (ProjectOrbitalRing.PlanetFocusWindow) ProjectOrbitalRing.PlanetFocusWindow.Close();
 
                 return;
             }
@@ -53,6 +51,7 @@ namespace ProjectOrbitalRing.Patches.UI.PlanetFocus
 
             if (notgas)
             {
+                if (!ProjectOrbitalRing.PlanetFocusWindow) ProjectOrbitalRing.PlanetFocusWindow = UIPlanetFocusWindow.CreateWindow();
                 ProjectOrbitalRing.PlanetFocusWindow.nameText.text = __instance.planet.displayName + " - " + "星球特质".TranslateFromJson();
                 switch (PlanetThemeUtils.GetVanillaThemeId(__instance.planet)) {
                     case 1:
