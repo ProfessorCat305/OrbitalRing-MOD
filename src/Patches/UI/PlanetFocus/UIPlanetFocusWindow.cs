@@ -128,10 +128,9 @@ namespace ProjectOrbitalRing.Patches.UI.PlanetFocus
         private void OnIconBtnClick(int id)
         {
             UIRoot.instance.uiGame.itemPicker.currentType = ProjectOrbitalRing.TableID[0];
-            Pickers.Open(new PickerRequest(PickerKind.Item, ProjectOrbitalRing.MODGUID,
-                Filter: value => value is ItemProto item && FocusIds.ContainsKey(item.ID) &&
-                    GameMain.data.history.TechUnlocked(item.PreTechOverride),
-                ShowAll: true, OnReturn: value => OnPickReturn(value as ItemProto, id)));
+            Pickers.OpenItem(Vector2.zero, item => OnPickReturn(item, id),
+                filter: item => FocusIds.ContainsKey(item.ID) && GameMain.data.history.TechUnlocked(item.PreTechOverride),
+                ownerModGuid: ProjectOrbitalRing.MODGUID, showLocked: true);
         }
 
         private void OnIconBtnRightClick(int id)

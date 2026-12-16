@@ -79,9 +79,9 @@ namespace ProjectOrbitalRing.Utils
 
         private static long NextStorageVersion(int planetId) => StorageVersions[planetId] = StorageVersion(planetId) + 1;
 
-        private static void RegisterStorage()
+        private static void RegisterStorage(ModContext mod)
         {
-            Multiplayer.RegisterPacket(ModuleId, MODGUID, (payload, context) => {
+            mod.RegisterPacket(ModuleId, (payload, context) => {
                 if (!Multiplayer.IsClient || !context.SenderIsHost) return;
                 Multiplayer.Read(payload, r => {
                     int planet = r.ReadInt32();
@@ -97,23 +97,22 @@ namespace ProjectOrbitalRing.Utils
                     AssemblerModulePatches.ApplyNetworkData(factory, assembler, data);
                 });
             });
-            Multiplayer.RegisterPacket(SettingId, MODGUID, (payload, context) => {
-                if (!CanReceiveOperation(context)) return;
-                Multiplayer.Read(payload, r => {
-                    var setting = new SyncOrbitalStorageSetting {
-                        Kind = r.ReadInt32(), PlanetId = r.ReadInt32(), RingId = r.ReadInt32(), StationId = r.ReadInt32(),
-                        Slot = r.ReadInt32(), ItemId = r.ReadInt32(), Value = r.ReadInt32()
-                    };
-                    long version = r.ReadInt64();
-                    if (Multiplayer.IsHost) {
-                        if (setting.Apply(validateAgainstStock: true)) Send(setting);
-                    } else if (version > StorageVersion(setting.PlanetId)) {
-                        StorageVersions[setting.PlanetId] = version;
-                        setting.Apply(validateAgainstStock: false);
-                    }
-                });
+            mod.RegisterStateChange(SettingId, r => {
+                var setting = new SyncOrbitalStorageSetting {
+                    Kind = r.ReadInt32(), PlanetId = r.ReadInt32(), RingId = r.ReadInt32(), StationId = r.ReadInt32(),
+                    Slot = r.ReadInt32(), ItemId = r.ReadInt32(), Value = r.ReadInt32()
+                };
+                long version = r.ReadInt64();
+                if (Multiplayer.IsHost) {
+                    // 主机给确认包分配版本号，连同发起者一起广播，跳过原请求的自动转发。
+                    if (setting.Apply(validateAgainstStock: true)) Send(setting);
+                    return false;
+                }
+                if (version <= StorageVersion(setting.PlanetId)) return false;
+                StorageVersions[setting.PlanetId] = version;
+                return setting.Apply(validateAgainstStock: false);
             });
-            Multiplayer.RegisterPacket(BalanceId, MODGUID, (payload, context) => {
+            mod.RegisterPacket(BalanceId, (payload, context) => {
                 if (!Multiplayer.IsClient || !context.SenderIsHost) return;
                 Multiplayer.Read(payload, r => {
                     int planet = r.ReadInt32();
@@ -132,7 +131,6 @@ namespace ProjectOrbitalRing.Utils
                     }
                 });
             });
-            RegisterOperation(FarmId, ApplyFarmRecipe);
         }
 
         internal static void SendModule(int planet, int assembler, int entity, AssemblerModuleData module)
@@ -150,8 +148,11 @@ namespace ProjectOrbitalRing.Utils
 
         internal static void Send(SyncOrbitalStorageSetting setting)
         {
-            if (!Multiplayer.IsMultiplayerActive) return;
-            Multiplayer.SendPacket(SettingId, w => {
+            if (Multiplayer.IsHost) Multiplayer.SendPacket(SettingId, Write);
+            else Multiplayer.SendStateChange(SettingId, Write);
+
+            void Write(System.IO.BinaryWriter w)
+            {
                 w.Write(setting.Kind);
                 w.Write(setting.PlanetId);
                 w.Write(setting.RingId);
@@ -160,7 +161,7 @@ namespace ProjectOrbitalRing.Utils
                 w.Write(setting.ItemId);
                 w.Write(setting.Value);
                 w.Write(Multiplayer.IsHost ? NextStorageVersion(setting.PlanetId) : 0L);
-            });
+            }
         }
 
         internal static void Send(SyncOrbitalStorageItem balance)

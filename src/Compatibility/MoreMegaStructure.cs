@@ -8,6 +8,7 @@ using BepInEx.Bootstrap;
 using DSPCore;
 using HarmonyLib;
 using UnityEngine;
+using static ProjectOrbitalRing.Utils.JsonDataUtils;
 
 namespace ProjectOrbitalRing.Compatibility
 {
@@ -20,13 +21,14 @@ namespace ProjectOrbitalRing.Compatibility
         private static readonly Dictionary<int, ItemProto> Items = new Dictionary<int, ItemProto>();
         private static Func<int, double> warpRatio;
         private static FieldInfo warpEnabled;
-        private static int sorterRecipeId;
+        private static RecipeProto sorterRecipe;
 
         internal static void Awake()
         {
             if (!Chainloader.PluginInfos.TryGetValue(GUID, out var plugin) || plugin?.Instance == null) return;
             ProjectOrbitalRing.MoreMegaStructureCompatibility = true;
             Protos.DataFinalFixes(InstallationCheckPlugin.MODGUID, UpdateRecipes, after: new[] { GUID });
+            Protos.DataPostLoad(InstallationCheckPlugin.MODGUID, FinalizeUnlocks, after: new[] { GUID });
 
             Assembly assembly = plugin.Instance.GetType().Assembly;
             void Patch(string type, string method, Type[] args, Type result, string prefix = null, string transpiler = null, string postfix = null)
@@ -142,19 +144,16 @@ namespace ProjectOrbitalRing.Compatibility
 
         private static void BalanceReceiverProducts()
         {
-            // 建筑预制体和 DSPCore 接收器菜单分别保存产物和热值。MMS 用数组登记这两种巨构的产物。
-            foreach (var type in MegaStructures.GetAll()) {
-                if (type?.OwnerModGuid != GUID || type.Key != GUID + ":matter_decompressor" && type.Key != GUID + ":crystal_reconstructor") continue;
-                if (!(type.ReceiverProducts is MegaStructureReceiverProduct[] products)) continue;
-                for (int i = 0; i < products.Length; i++) {
-                    var product = products[i];
-                    if (product == null) continue;
+            MegaStructures.UpdateReceiverProducts(GUID + ":matter_decompressor", Balance);
+            MegaStructures.UpdateReceiverProducts(GUID + ":crystal_reconstructor", Balance);
+
+            static IReadOnlyList<MegaStructureReceiverProduct> Balance(IReadOnlyList<MegaStructureReceiverProduct> products) =>
+                products.Select(product => {
                     var (item, heat) = ReceiverProduct(product.ItemId, product.ProductHeat);
-                    if (heat != product.ProductHeat)
-                        products[i] = new MegaStructureReceiverProduct(item, heat, product.AllowAutoPile,
-                            item == product.ItemId ? product.ResolveItemId : null);
-                }
-            }
+                    if (item == product.ItemId && heat == product.ProductHeat) return product;
+                    return new MegaStructureReceiverProduct(item, heat, product.AllowAutoPile,
+                        item == product.ItemId ? product.ResolveItemId : null);
+                }).ToArray();
         }
 
         internal static int ItemId(int preferred)
@@ -202,8 +201,6 @@ namespace ProjectOrbitalRing.Compatibility
 
             foreach (var pair in recipes) AdjustRecipe(pair.Key, pair.Value);
             if (Items.TryGetValue(9500, out var component)) {
-                component.recipes = null;
-                component.rawMats = null;
                 component.isRaw = true;
                 if (recipes.TryGetValue(550, out var self) && self.Results?.Length == 1 && self.Results[0] == component.ID)
                     self.Handcraft = false;
@@ -213,38 +210,41 @@ namespace ProjectOrbitalRing.Compatibility
                 server.RefreshTranslation();
             }
 
-            // 星环 JSON 使用共享物品和配方的首选编号，只改星环自己登记的引用。
-            var adjusted = new HashSet<object>();
-            foreach (var entry in entries) {
-                if (entry?.OwnerModGuid != ProjectOrbitalRing.MODGUID || !adjusted.Add(entry.Proto)) continue;
-                if (entry.Proto is RecipeProto recipe && recipe.Items != null) {
-                    for (int i = 0; i < recipe.Items.Length; i++)
-                        if (recipe.Items[i] is >= 9480 and <= 9486 && Items.TryGetValue(recipe.Items[i], out var item))
-                            recipe.Items[i] = item.ID;
-                } else if (entry.Proto is TechProto tech && tech.UnlockRecipes != null) {
-                    for (int i = 0; i < tech.UnlockRecipes.Length; i++)
-                        if (tech.UnlockRecipes[i] is >= 530 and <= 536 && recipes.TryGetValue(tech.UnlockRecipes[i], out var unlock))
-                            tech.UnlockRecipes[i] = unlock.ID;
-                }
+            // 星环 JSON 也会原地修改原版配方和科技中的共享编号。
+            foreach (var recipe in VanillaAndOrbitalRing(data.Access.Recipes())) {
+                if (recipe.Items == null) continue;
+                for (int i = 0; i < recipe.Items.Length; i++)
+                    if (recipe.Items[i] is >= 9480 and <= 9486 && Items.TryGetValue(recipe.Items[i], out var item))
+                        recipe.Items[i] = item.ID;
+            }
+            foreach (var tech in VanillaAndOrbitalRing(data.Access.Techs())) {
+                if (tech.UnlockRecipes == null) continue;
+                for (int i = 0; i < tech.UnlockRecipes.Length; i++)
+                    if (tech.UnlockRecipes[i] is >= 530 and <= 536 && recipes.TryGetValue(tech.UnlockRecipes[i], out var unlock))
+                        tech.UnlockRecipes[i] = unlock.ID;
             }
 
             var logistics = data.FindTech(1963);
             if (logistics != null && recipes.TryGetValue(352, out var sorter)) {
-                sorterRecipeId = sorter.ID;
+                sorterRecipe = sorter;
                 logistics.UnlockRecipes = (logistics.UnlockRecipes ?? Array.Empty<int>()).Union(new[] { 120, 160, sorter.ID }).ToArray();
-                // DSPCore 在最终修正后才执行 UnlockByTech，需在科技预加载时移除 MMS 追加到 1607 的解锁。
-                Optional("quick_sorter4", () => {
-                    var preload = typeof(TechProto).GetMethod(nameof(TechProto.Preload), Type.EmptyTypes);
-                    if (preload != null) HarmonyPatch.Patch(preload, prefix: new HarmonyMethod(typeof(MoreMegaStructure), nameof(RemoveSorterUnlock)));
-                });
             }
             BalanceReceiverProducts();
         }
 
-        private static void RemoveSorterUnlock(TechProto __instance)
+        private static void FinalizeUnlocks(ProtoPhaseContext data)
         {
-            if (__instance?.ID == 1607 && __instance.UnlockRecipes != null)
-                __instance.UnlockRecipes = __instance.UnlockRecipes.Where(id => id != sorterRecipeId).ToArray();
+            // MMS 的 UnlockByTech 在原版科技刷新后才追加配方。快速组装集装分拣器只由 1963 解锁。
+            var storage = data.FindTech(1607);
+            if (sorterRecipe != null && storage?.UnlockRecipes != null) {
+                storage.UnlockRecipes = storage.UnlockRecipes.Where(id => id != sorterRecipe.ID).ToArray();
+                sorterRecipe.FindPreTech();
+            }
+
+            foreach (var tech in VanillaAndOrbitalRing(data.Access.Techs())) {
+                if (tech.UnlockRecipes == null) continue;
+                if (tech == storage || tech.unlockRecipeArray?.Length != tech.UnlockRecipes.Length) tech.Preload2();
+            }
         }
 
         private static void AdjustRecipe(int id, RecipeProto recipe)

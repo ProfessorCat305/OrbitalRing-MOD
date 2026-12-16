@@ -77,7 +77,6 @@ namespace ProjectOrbitalRing
         internal static OptionEntry<int> ProductOverflowEntry;
 
         private Harmony Harmony;
-        private bool finishLoading;
         private IDisposable[] recipeMatchers = Array.Empty<IDisposable>();
 
         public void Awake()
@@ -139,7 +138,7 @@ namespace ProjectOrbitalRing
 
         #endregion ResourceData
 
-            MultiplayerSync.Initialize();
+            MultiplayerSync.Initialize(mod);
 
             Harmony = new Harmony(MODGUID);
             Harmony.PatchAll(typeof(OrbitalConstructionOrientation));
@@ -157,19 +156,19 @@ namespace ProjectOrbitalRing
 
             TableID = new[]
             {
-                AddTab(1, "精炼页面", "矿物处理"),
-                AddTab(2, "化工页面", "化工科技"),
-                AddTab(3, "防御页面", "防御"),
+                AddTab(mod, 1, "精炼页面", "矿物处理"),
+                AddTab(mod, 2, "化工页面", "化工科技"),
+                AddTab(mod, 3, "防御页面", "防御"),
             };
 
             ModifyVeinData();
-            Saves.Register(MODGUID, this, CoreLoadOrder.Preload, new DspModSaveImport(Import) {
+            mod.Save(this, CoreLoadOrder.Preload, new DspModSaveImport(Import) {
                 MaxBlockBytes = 64L * 1024 * 1024,
             });
-            MegaAssemblerPatches.RegisterBlueprints();
+            MegaAssemblerPatches.RegisterBlueprints(mod);
             recipeMatchers = MegaAssemblerPatches.RegisterRecipeMatchers();
             MegaStructures.OnAssigned += EnergyCalculate.OnAssigned;
-            SiloAndEjector.Register();
+            SiloAndEjector.Register(mod);
             // 先登记星环固定编号，后续动态分配会避开这些编号。
             mod.Data(RegisterContent, priority: -100);
             mod.DataUpdates(UpdateContent);
@@ -179,6 +178,7 @@ namespace ProjectOrbitalRing
             mod.DataFinalFixes(_ => Patches.UI.FullPowerMode.UIPowerGeneratorWindowPatch.CreatePowerSwitch());
             mod.DataFinalFixes(_ => Patches.UI.OrbitalRingStorage.UIStationWindowPatch.CreateShareControls());
             mod.DataFinalFixes(_ => HarmonyLogPatches.ShowErrors());
+            mod.DataPostLoad(_ => FinishLoading(), after: new[] { InstallationCheckPlugin.MODGUID });
             Harmony.Patch(AccessTools.Method(typeof(ItemProto), nameof(ItemProto.InitTurretNeeds)),
                 postfix: new HarmonyMethod(typeof(CopyModelUtils), nameof(UpdateTurretNeeds)));
 
@@ -187,15 +187,8 @@ namespace ProjectOrbitalRing
 
         private void Update()
         {
-            // DSPCore 在最终修正回调返回后创建模型并重建物品缓存。
-            if (finishLoading) {
-                finishLoading = false;
-                FinishLoading();
-            }
-            MultiplayerSync.Update();
             StructuralTrackConstruction.Update();
             OrbitalTrackVisuals.Update();
-            if (VFInput.inputing) return;
         }
 
         private void OnDestroy()
@@ -282,11 +275,11 @@ namespace ProjectOrbitalRing
             OrbitalBeacon.IntoOtherSave();
         }
 
-        private static int AddTab(int number, string title, string icon)
+        private static int AddTab(ModContext mod, int number, string title, string icon)
         {
-            string id = $"{MODGUID}:{MODGUID}Tab{number}";
-            Icons.FromResources(id, MODGUID, "Assets/texpack/" + icon);
-            return Tabs.AddTab(id, MODGUID, title, id, number).Value;
+            string id = $"{mod.Guid}:{mod.Guid}Tab{number}";
+            Icons.FromResources(id, mod.Guid, "Assets/texpack/" + icon);
+            return mod.AddTab(id, title, id, number).Value;
         }
 
         private static void RegisterContent(ProtoPhaseContext data)
@@ -333,28 +326,17 @@ namespace ProjectOrbitalRing
             PrefabDescPostFix();
             OurSideHPAdjust();
             ModelPostFix();
-
-            foreach (MilestoneProto milestone in LDB.milestones.dataArray) milestone.Preload();
-            foreach (JournalPatternProto pattern in LDB.journalPatterns.dataArray) pattern.Preload();
-            foreach (VeinProto vein in LDB.veins.dataArray) vein.Preload();
         }
 
-        private void FinalizeContent(ProtoPhaseContext data)
+        private static void FinalizeContent(ProtoPhaseContext data)
         {
             RegisterRecipeTypes();
-            // 在其他模组完成原型声明后清除旧派生数据，让 DSPCore 按最终配方重新预加载。
-            foreach (var entry in ProtoRegistration.GetAll()) {
-                if (entry.OwnerModGuid != MODGUID) continue;
-                if (entry.Proto is ItemProto item) {
-                    item.recipes = null;
-                    item.rawMats = null;
-                }
-                if (!(entry.Proto is TechProto tech)) continue;
+            foreach (var tech in VanillaAndOrbitalRing(data.Access.Techs())) {
                 IconSetPatches.RegisterTech(tech);
                 tech.PreTechsImplicit = (tech.PreTechsImplicit ?? Array.Empty<int>()).Except(tech.PreTechs ?? Array.Empty<int>()).ToArray();
                 tech.UnlockRecipes = (tech.UnlockRecipes ?? Array.Empty<int>()).Distinct().ToArray();
             }
-            finishLoading = true;
+            data.RefreshVanillaProtos();
         }
 
         private static void FinishLoading()

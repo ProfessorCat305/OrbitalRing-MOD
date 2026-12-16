@@ -18,22 +18,19 @@ namespace ProjectOrbitalRing.Utils
     {
         internal const string PlanetDataId = MODGUID + ".planet";
         private const string GlobalId = MODGUID + ".global";
-        private static byte[] joinState;
         private static int? hostOverflow;
         internal static int ProductOverflow => Multiplayer.IsClient && hostOverflow.HasValue ? hostOverflow.Value : ProductOverflowEntry.Value;
 
-        internal static void Initialize()
+        internal static void Initialize(ModContext mod)
         {
-            Multiplayer.RegisterModSync(MODGUID, VERSION, Export, Import);
-            Multiplayer.RegisterPlanetData(PlanetDataId, MODGUID, ExportPlanet, ImportPlanet, autoSyncOnPlanetLoad: true);
-            Multiplayer.RegisterPacket(GlobalId, MODGUID, (payload, context) => {
-                if (!Multiplayer.IsClient || !context.SenderIsHost) return;
-                if (joinState != null || !GameMain.isRunning || DSPGame.IsMenuDemo) joinState = payload;
-                else Multiplayer.Read(payload, ApplyGlobal);
+            mod.RegisterModSyncWhenWorldReady(VERSION, Export, ImportWhenWorldReady);
+            mod.RegisterPlanetData(PlanetDataId, ExportPlanet, ImportPlanet, autoSyncOnPlanetLoad: true);
+            mod.RegisterPacket(GlobalId, (payload, context) => {
+                if (Multiplayer.IsClient && context.SenderIsHost) Multiplayer.Read(payload, ApplyGlobal);
             });
-            RegisterOperations();
-            RegisterStorage();
-            MultiplayerTransfers.RegisterPackets();
+            RegisterOperations(mod);
+            RegisterStorage(mod);
+            MultiplayerTransfers.RegisterPackets(mod);
             Multiplayer.OnSessionChanged(SessionChanged);
         }
 
@@ -51,7 +48,6 @@ namespace ProjectOrbitalRing.Utils
 
         private static void ResetSession()
         {
-            joinState = null;
             hostOverflow = null;
             StorageVersions.Clear();
             MultiplayerTransfers.Reset();
@@ -75,20 +71,10 @@ namespace ProjectOrbitalRing.Utils
             FullPowerModePatches.Export(w);
         }
 
-        private static void Import(BinaryReader r)
+        private static void ImportWhenWorldReady(BinaryReader r)
         {
-            // 握手先于星系创建和客户端的 IntoOtherSave，先收下 DSPCore 隔离的全局块。
             hostOverflow = r.ReadInt32();
-            int length = checked((int)(r.BaseStream.Length - r.BaseStream.Position));
-            joinState = length == 0 ? null : r.ReadBytes(length);
-        }
-
-        internal static void Update()
-        {
-            if (joinState == null || !Multiplayer.IsClient || DSPGame.IsMenuDemo || !GameMain.isRunning || GameMain.galaxy == null) return;
-            var payload = joinState;
-            joinState = null;
-            Multiplayer.Read(payload, ApplyGlobal);
+            if (r.BaseStream.Position < r.BaseStream.Length) ApplyGlobal(r);
         }
 
         internal static void BroadcastGlobal()

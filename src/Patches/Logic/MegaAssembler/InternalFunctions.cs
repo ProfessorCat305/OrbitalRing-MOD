@@ -62,10 +62,6 @@ namespace ProjectOrbitalRing.Patches.Logic.MegaAssembler
 
         private static void ReInitAll() => Slotdata.Clear();
 
-        // 原版蓝图比较时配方在栈底，机器类型在栈顶。
-        internal static bool ContainsRecipeTypeRevert(ERecipeType recipe, ERecipeType machine) =>
-            GameEnums.CanMachineTypeUseRecipeType(machine, recipe);
-
         internal static System.IDisposable[] RegisterRecipeMatchers() => new[] {
             GameEnums.RegisterRecipeTypeMatcher((ERecipeType)RecipeType.低温工厂, type => type == ERecipeType.Chemical),
             GameEnums.RegisterRecipeTypeMatcher((ERecipeType)RecipeType.等离子熔炼, type => type == ERecipeType.Smelt),

@@ -22,7 +22,7 @@ namespace ProjectOrbitalRing.Utils
         private const string PowerRemoveId = MODGUID + ".power.remove";
         private const string FullPowerId = MODGUID + ".power.full";
 
-        private static void RegisterOperations()
+        private static void RegisterOperations(ModContext mod)
         {
             RegisterOperation(SlotsId, (planet, r) => {
                 int entity = r.ReadInt32();
@@ -66,40 +66,31 @@ namespace ProjectOrbitalRing.Utils
                 FullPowerModePatches.ApplySync(planet, generator, r.ReadBoolean());
                 return true;
             });
-        }
+            RegisterOperation(FarmId, ApplyFarmRecipe);
 
-        // 发起端已经执行过操作。主机只转发校验通过的包，跳过发起者。
-        private static void RegisterOperation(string id, Func<int, BinaryReader, bool> apply)
-        {
-            Multiplayer.RegisterPacket(id, MODGUID, (payload, context) => {
-                if (!CanReceiveOperation(context)) return;
-                Multiplayer.Read(payload, r => {
+            void RegisterOperation(string id, Func<int, BinaryReader, bool> apply)
+            {
+                mod.RegisterStateChange(id, r => {
                     int planet = r.ReadInt32();
-                    if (GameMain.galaxy?.PlanetById(planet) == null || !apply(planet, r)) return;
-                    if (Multiplayer.IsHost) Multiplayer.SendPacketToOthers(context.SenderPlayerId, id, payload);
+                    return GameMain.galaxy?.PlanetById(planet) != null && apply(planet, r);
                 });
-            });
-        }
+            }
 
-        private static bool CanReceiveOperation(MultiplayerPacketContext context) =>
-            (Multiplayer.IsClient && context.SenderIsHost) ||
-            (Multiplayer.IsHost && !context.SenderIsHost && context.SenderPlayerId != 0);
-
-        private static void RegisterQuantum(string id, Action<int, int, int> apply)
-        {
-            RegisterOperation(id, (planet, r) => {
-                int storage = r.ReadInt32();
-                int orbit = r.ReadInt32();
-                if (storage <= 0 || orbit < 1 || orbit > 10) return false;
-                apply(planet, storage, orbit);
-                return true;
-            });
+            void RegisterQuantum(string id, Action<int, int, int> apply)
+            {
+                RegisterOperation(id, (planet, r) => {
+                    int storage = r.ReadInt32();
+                    int orbit = r.ReadInt32();
+                    if (storage <= 0 || orbit < 1 || orbit > 10) return false;
+                    apply(planet, storage, orbit);
+                    return true;
+                });
+            }
         }
 
         private static void SendOperation(string id, int planet, Action<BinaryWriter> write = null)
         {
-            if (!Multiplayer.IsMultiplayerActive || Multiplayer.IsHandlingRemoteRequest) return;
-            Multiplayer.SendPacket(id, w => {
+            Multiplayer.SendStateChange(id, w => {
                 w.Write(planet);
                 write?.Invoke(w);
             });

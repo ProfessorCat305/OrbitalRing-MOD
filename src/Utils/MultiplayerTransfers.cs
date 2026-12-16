@@ -20,9 +20,9 @@ namespace ProjectOrbitalRing.Utils
         private static long nextRequest;
         private static readonly HashSet<long> Pending = new HashSet<long>();
 
-        internal static void RegisterPackets()
+        internal static void RegisterPackets(ModContext mod)
         {
-            Multiplayer.RegisterPacket(RequestPacketId, MODGUID, (payload, context) => {
+            mod.RegisterPacket(RequestPacketId, (payload, context) => {
                 if (!Multiplayer.IsHost || context.SenderIsHost || context.SenderPlayerId == 0) return;
                 Multiplayer.Read(payload, r => {
                     var request = new OrbitalRingItemRequest {
@@ -34,7 +34,7 @@ namespace ProjectOrbitalRing.Utils
                     SendResult(context.SenderPlayerId, Execute(request));
                 });
             });
-            Multiplayer.RegisterPacket(ResultId, MODGUID, (payload, context) => {
+            mod.RegisterPacket(ResultId, (payload, context) => {
                 if (!Multiplayer.IsClient || !context.SenderIsHost) return;
                 Multiplayer.Read(payload, r => Receive(new OrbitalRingItemResult {
                     RequestId = r.ReadInt64(), ItemId = r.ReadInt32(), Count = r.ReadInt32(), Inc = r.ReadInt32(), ToHand = r.ReadBoolean()

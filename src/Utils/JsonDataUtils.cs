@@ -52,14 +52,6 @@ namespace ProjectOrbitalRing.Utils
             foreach (TutorialProtoJson json in GetJsonContent<TutorialProtoJson>("tutorials"))
                 data.RegisterTutorial(json.ToProto());
 
-            // 原版已加载过这些对象。登记原对象让 DSPCore 在合并新配方后重算原料、解锁和科技连线。
-            foreach (ItemProto item in LDB.items.dataArray)
-                ProtoRegistration.RegisterItem(item, MODGUID, CoreDataPhase.DataUpdates);
-            foreach (RecipeProto recipe in LDB.recipes.dataArray)
-                ProtoRegistration.RegisterRecipe(recipe, MODGUID, CoreDataPhase.DataUpdates);
-            foreach (TechProto tech in LDB.techs.dataArray)
-                ProtoRegistration.RegisterTech(tech, MODGUID, CoreDataPhase.DataUpdates);
-
             void ConfigureItem(ItemProto item, bool changedIcon)
             {
                 item.GridIndex = GetTableID(item.GridIndex);
@@ -79,6 +71,10 @@ namespace ProjectOrbitalRing.Utils
                 return tab >= 3 && tab <= 5 ? tableID[tab - 3] * 1000 + gridIndex % 1000 : gridIndex;
             }
         }
+
+        // 星环直接改写原版原型，最终修正时只排除其他模组登记的对象。
+        internal static IEnumerable<T> VanillaAndOrbitalRing<T>(IEnumerable<T> protos) where T : Proto =>
+            protos.Except(Protos.GetAll().Where(entry => entry.OwnerModGuid != MODGUID).Select(entry => entry.Proto).OfType<T>());
 
         internal static void RegisterRecipeTypes()
         {

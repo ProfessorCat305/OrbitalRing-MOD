@@ -6,11 +6,11 @@ namespace ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine
 {
     internal class SiloAndEjector
     {
-        internal static void Register()
+        internal static void Register(ModContext mod)
         {
-            const string id = ProjectOrbitalRing.MODGUID + ".mathematical-rate-engine";
-            MegaStructures.RegisterSiloAmmoOverride(id, SiloAmmo, priority: 1000);
-            MegaStructures.RegisterEjectorAmmoOverride(id, EjectorAmmo, priority: 1000);
+            const string id = "mathematical-rate-engine";
+            mod.RegisterSiloAmmoOverride(id, SiloAmmo, priority: 1000);
+            mod.RegisterEjectorAmmoOverride(id, EjectorAmmo, priority: 1000);
         }
 
         private static PlanetFactory Factory(StarData star, int planetId, int entityId)
