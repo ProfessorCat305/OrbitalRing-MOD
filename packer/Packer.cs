@@ -54,6 +54,6 @@ namespace ProjectOrbitalRing
         public string Description { get; set; } = "构建星环，探索宇宙。Constructing the Orbital Ring, Exploring the Universe.";
 
         [JsonProperty("dependencies")]
-        public string[] Dependencies { get; set; } = { "DSPModding-DSPCore-0.1.0" };
+        public string[] Dependencies { get; set; } = { "DSPModding-DSPCore-0.2.0" };
     }
 }
