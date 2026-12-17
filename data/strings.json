@@ -8686,5 +8686,901 @@
         "FRFR": "Le stockage partagé ne peut pas accepter ce dépôt",
         "DEDE": "Das gemeinsame Lager kann diese Einlagerung nicht annehmen",
         "JAJP": "このアイテムは共有倉庫に入庫できません"
+    },
+    {
+        "Name": "OrbitalRingTechTreeTab",
+        "ZHCN": "星环",
+        "ENUS": "Orbital Ring",
+        "FRFR": "Anneau orbital",
+        "DEDE": "Orbitalring",
+        "JAJP": "オービタルリング"
+    },
+    {
+        "Name": "OrbitalRingTechTreeConsoleTitle",
+        "ZHCN": "星环工程总控台 · PROJECT ORBITAL RING",
+        "ENUS": "ORBITAL RING COMMAND · PROJECT ORBITAL RING",
+        "FRFR": "CENTRE ANNEAU ORBITAL · PROJECT ORBITAL RING",
+        "DEDE": "ORBITALRING-LEITZENTRALE · PROJECT ORBITAL RING",
+        "JAJP": "星環統合管制 · PROJECT ORBITAL RING"
+    },
+    {
+        "Name": "OrbitalRingTechTreeGalaxyTelemetryFmt",
+        "ZHCN": "全星系成环星球：{0} / {1}    ·    全球无线供电星球：{2}    ·    超空间中继星系：{3}",
+        "ENUS": "Completed Ring Planets: {0} / {1}    ·    Global Power Planets: {2}    ·    Hyper Relay Systems: {3}",
+        "FRFR": "Planètes à anneau complet : {0} / {1}    ·    Réseau global : {2}    ·    Relais hyper : {3}",
+        "DEDE": "Vollständige Ringplaneten: {0} / {1}    ·    Globale Energie: {2}    ·    Hyperrelais-Systeme: {3}",
+        "JAJP": "成環惑星：{0} / {1}    ·    全球給電惑星：{2}    ·    ハイパーリレー星系：{3}"
+    },
+    {
+        "Name": "OrbitalRingTechTreeOpenStorage",
+        "ZHCN": "打开星环共享空间",
+        "ENUS": "Open Shared Storage",
+        "FRFR": "Ouvrir le stockage",
+        "DEDE": "Gemeinsames Lager",
+        "JAJP": "共有倉庫を開く"
+    },
+    {
+        "Name": "OrbitalRingTechTreePrevPlanet",
+        "ZHCN": "< 上一颗",
+        "ENUS": "< Prev",
+        "FRFR": "< Préc.",
+        "DEDE": "< Zurück",
+        "JAJP": "< 前の星"
+    },
+    {
+        "Name": "OrbitalRingTechTreeNextPlanet",
+        "ZHCN": "下一颗 >",
+        "ENUS": "Next >",
+        "FRFR": "Suiv. >",
+        "DEDE": "Weiter >",
+        "JAJP": "次の星 >"
+    },
+    {
+        "Name": "OrbitalRingTechTreeLocalPlanet",
+        "ZHCN": "当前星球",
+        "ENUS": "Local",
+        "FRFR": "Actuelle",
+        "DEDE": "Aktuell",
+        "JAJP": "現在地"
+    },
+    {
+        "Name": "OrbitalRingTechTreeLocalTag",
+        "ZHCN": " [当前]",
+        "ENUS": " [Local]",
+        "FRFR": " [Local]",
+        "DEDE": " [Lokal]",
+        "JAJP": " [現在地]"
+    },
+    {
+        "Name": "OrbitalRingTechTreeNoPlanet",
+        "ZHCN": "暂无已建工厂星球",
+        "ENUS": "No Factory Planets",
+        "FRFR": "Aucune planète équipée",
+        "DEDE": "Keine Fabrikplaneten",
+        "JAJP": "工場惑星なし"
+    },
+    {
+        "Name": "OrbitalRingTechTreePlanetTypeDual",
+        "ZHCN": "双环行星",
+        "ENUS": "Dual-Ring",
+        "FRFR": "Double anneau",
+        "DEDE": "Doppelring",
+        "JAJP": "二重環惑星"
+    },
+    {
+        "Name": "OrbitalRingTechTreePlanetTypeSingle",
+        "ZHCN": "单环卫星",
+        "ENUS": "Single-Ring",
+        "FRFR": "Anneau unique",
+        "DEDE": "Einzelring",
+        "JAJP": "単環衛星"
+    },
+    {
+        "Name": "OrbitalRingTechTreePlanetTypeGas",
+        "ZHCN": "气态巨星",
+        "ENUS": "Gas Giant",
+        "FRFR": "Géante gazeuse",
+        "DEDE": "Gasriese",
+        "JAJP": "ガス巨星"
+    },
+    {
+        "Name": "OrbitalRingTechTreeNorthRing",
+        "ZHCN": "北环（上圈）",
+        "ENUS": "North Ring",
+        "FRFR": "Anneau nord",
+        "DEDE": "Nordring",
+        "JAJP": "北環（上リング）"
+    },
+    {
+        "Name": "OrbitalRingTechTreeSouthRing",
+        "ZHCN": "南环（下圈）",
+        "ENUS": "South Ring",
+        "FRFR": "Anneau sud",
+        "DEDE": "Südring",
+        "JAJP": "南環（下リング）"
+    },
+    {
+        "Name": "OrbitalRingTechTreeSingleRing",
+        "ZHCN": "赤道单环",
+        "ENUS": "Equatorial Ring",
+        "FRFR": "Anneau équatorial",
+        "DEDE": "Äquatorialring",
+        "JAJP": "赤道単環"
+    },
+    {
+        "Name": "OrbitalRingTechTreeGasOrbitTag",
+        "ZHCN": "巨行星中继轨道",
+        "ENUS": "Hyper Relay Orbit",
+        "FRFR": "Orbite relais hyper",
+        "DEDE": "Hyperrelais-Orbit",
+        "JAJP": "超空間リレー軌道"
+    },
+    {
+        "Name": "OrbitalRingTechTreeSlotSummaryFmt",
+        "ZHCN": "轨道设施：{0} / {1}（满构 {2}）   ·   太空电梯：{3} / {4}",
+        "ENUS": "Facilities: {0} / {1} (Max {2})   ·   Elevators: {3} / {4}",
+        "FRFR": "Installations : {0} / {1} (Max {2})   ·   Ascenseurs : {3} / {4}",
+        "DEDE": "Anlagen: {0} / {1} (Max {2})   ·   Aufzüge: {3} / {4}",
+        "JAJP": "軌道施設：{0} / {1}（最大 {2}）   ·   軌道エレベーター：{3} / {4}"
+    },
+    {
+        "Name": "OrbitalRingTechTreeGasRadiusFmt",
+        "ZHCN": "巨行星半径：{0}m   ·   可部署超空间中继器",
+        "ENUS": "Giant Radius: {0}m   ·   Hyper Relay Compatible",
+        "FRFR": "Rayon : {0}m   ·   Compatible relais hyper",
+        "DEDE": "Radius: {0}m   ·   Hyperrelais-fähig",
+        "JAJP": "巨星半径：{0}m   ·   ハイパーリレー対応"
+    },
+    {
+        "Name": "OrbitalRingTechTreeBadgeApexComplete",
+        "ZHCN": "★ 完全体星环（四轨全通）",
+        "ENUS": "★ APEX ORBITAL RING (4/4)",
+        "FRFR": "★ ANNEAU ORBITAL COMPLET (4/4)",
+        "DEDE": "★ VOLLSTÄNDIGER RING (4/4)",
+        "JAJP": "★ 完全体オービタルリング (4/4)"
+    },
+    {
+        "Name": "OrbitalRingTechTreeBadgeDualComplete",
+        "ZHCN": "★ 双环满构（全槽位解锁）",
+        "ENUS": "★ DUAL-RING COMPLETE",
+        "FRFR": "★ DOUBLE ANNEAU COMPLET",
+        "DEDE": "★ DOPPELRING FERTIG",
+        "JAJP": "★ 二重環完成（全枠解放）"
+    },
+    {
+        "Name": "OrbitalRingTechTreeBadgeSingleComplete",
+        "ZHCN": "● 单环成环（共享空间激活）",
+        "ENUS": "● RING COMPLETE (SHARED)",
+        "FRFR": "● ANNEAU COMPLET (PARTAGÉ)",
+        "DEDE": "● RING AKTIV (GETEILT)",
+        "JAJP": "● 単環完成（共有倉庫稼働）"
+    },
+    {
+        "Name": "OrbitalRingTechTreeBadgeBuildingFmt",
+        "ZHCN": "○ 星环构筑中 ({0:F1}%)",
+        "ENUS": "○ CONSTRUCTING ({0:F1}%)",
+        "FRFR": "○ EN CONSTRUCTION ({0:F1}%)",
+        "DEDE": "○ IM BAU ({0:F1}%)",
+        "JAJP": "○ 建造中 ({0:F1}%)"
+    },
+    {
+        "Name": "OrbitalRingTechTreeBadgeGasRelayOnline",
+        "ZHCN": "★ 超空间中继通道已连通",
+        "ENUS": "★ HYPER RELAY ONLINE",
+        "FRFR": "★ RELAIS HYPER ACTIF",
+        "DEDE": "★ HYPERRELAIS AKTIV",
+        "JAJP": "★ ハイパーリレー稼働中"
+    },
+    {
+        "Name": "OrbitalRingTechTreeBadgeGasRelayOffline",
+        "ZHCN": "○ 巨行星尚未部署中继器",
+        "ENUS": "○ NO HYPER RELAY",
+        "FRFR": "○ AUCUN RELAIS HYPER",
+        "DEDE": "○ KEIN HYPERRELAIS",
+        "JAJP": "○ リレー未配備"
+    },
+    {
+        "Name": "OrbitalRingTechTreeRadarTitle",
+        "ZHCN": "360° 同步轨道全息星图",
+        "ENUS": "360° SYNCHRONOUS ORBIT RADAR",
+        "FRFR": "RADAR ORBITAL 360°",
+        "DEDE": "360° ORBITAL-HOLOGRAMM",
+        "JAJP": "360° 同期軌道ホログラム"
+    },
+    {
+        "Name": "OrbitalRingTechTreeRadarSubFmt",
+        "ZHCN": "{0}  ·  星球半径 {1}m  ·  最大容量 {2} 轨道槽",
+        "ENUS": "{0}  ·  Radius {1}m  ·  Max {2} Orbital Slots",
+        "FRFR": "{0}  ·  Rayon {1}m  ·  Max {2} emplacements",
+        "DEDE": "{0}  ·  Radius {1}m  ·  Max. {2} Plätze",
+        "JAJP": "{0}  ·  惑星半径 {1}m  ·  最大 {2} スロット"
+    },
+    {
+        "Name": "OrbitalRingTechTreeRadarSubGasFmt",
+        "ZHCN": "星系：{0}  ·  巨行星半径 {1}m",
+        "ENUS": "System: {0}  ·  Giant Radius {1}m",
+        "FRFR": "Système : {0}  ·  Rayon {1}m",
+        "DEDE": "System: {0}  ·  Radius {1}m",
+        "JAJP": "星系：{0}  ·  巨星半径 {1}m"
+    },
+    {
+        "Name": "OrbitalRingTechTreeLegendTracks",
+        "ZHCN": "<color=#38D4FF>■</color> 连接外环   <color=#5298FF>■</color> 连接内环   <color=#FFD147>■</color> 电网环路   <color=#CE6EFF>■</color> 加速轨道",
+        "ENUS": "<color=#38D4FF>■</color> Outer Conn   <color=#5298FF>■</color> Inner Conn   <color=#FFD147>■</color> Power Grid   <color=#CE6EFF>■</color> Accelerator",
+        "FRFR": "<color=#38D4FF>■</color> Ext.   <color=#5298FF>■</color> Int.   <color=#FFD147>■</color> Réseau   <color=#CE6EFF>■</color> Accélérateur",
+        "DEDE": "<color=#38D4FF>■</color> Außen   <color=#5298FF>■</color> Innen   <color=#FFD147>■</color> Stromnetz   <color=#CE6EFF>■</color> Beschleuniger",
+        "JAJP": "<color=#38D4FF>■</color> 外接続   <color=#5298FF>■</color> 内接続   <color=#FFD147>■</color> 電力網   <color=#CE6EFF>■</color> 加速軌道"
+    },
+    {
+        "Name": "OrbitalRingTechTreeLegendSlots",
+        "ZHCN": "<color=#38D4FF>●</color> 物流港   <color=#FF9F43>●</color> 轨道工业   <color=#FF5C7C>●</color> 能源/防卫   <color=#FFD147>★</color> 天枢座",
+        "ENUS": "<color=#38D4FF>●</color> Logistics   <color=#FF9F43>●</color> Industry   <color=#FF5C7C>●</color> Power/Defense   <color=#FFD147>★</color> Tianshu",
+        "FRFR": "<color=#38D4FF>●</color> Logistique   <color=#FF9F43>●</color> Industrie   <color=#FF5C7C>●</color> Énergie/Déf.   <color=#FFD147>★</color> Tianshu",
+        "DEDE": "<color=#38D4FF>●</color> Logistik   <color=#FF9F43>●</color> Industrie   <color=#FF5C7C>●</color> Energie/Abw.   <color=#FFD147>★</color> Tianshu",
+        "JAJP": "<color=#38D4FF>●</color> 物流港   <color=#FF9F43>●</color> 軌道工業   <color=#FF5C7C>●</color> 発電/防衛   <color=#FFD147>★</color> 天枢座"
+    },
+    {
+        "Name": "OrbitalRingTechTreeSharedStorageTitle",
+        "ZHCN": "星环共享空间",
+        "ENUS": "Orbital Ring Shared Storage",
+        "FRFR": "Stockage partagé de l'anneau",
+        "DEDE": "Gemeinsames Ringlager",
+        "JAJP": "星環共有倉庫"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStorageActive",
+        "ZHCN": "● 已激活",
+        "ENUS": "● ACTIVE",
+        "FRFR": "● ACTIF",
+        "DEDE": "● AKTIV",
+        "JAJP": "● 稼働中"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStorageLocked",
+        "ZHCN": "○ 待成环",
+        "ENUS": "○ LOCKED",
+        "FRFR": "○ VERROUILLÉ",
+        "DEDE": "○ GESPERRT",
+        "JAJP": "○ 未開放"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStorageStatsFmt",
+        "ZHCN": "当前环已储存 {0} 种物资 · 合计 {1} 件（点击右上角或天枢座管理）",
+        "ENUS": "Storing {0} item types · {1} total items (manage via button or Tianshu)",
+        "FRFR": "{0} types d'objets · {1} au total (gérer via le bouton ou Tianshu)",
+        "DEDE": "{0} Gegenstandstypen · {1} gesamt (über Button oder Tianshu verwalten)",
+        "JAJP": "{0} 種の物資 · 合計 {1} 個を保管中（ボタンまたは天枢座から管理）"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStorageLockedHint",
+        "ZHCN": "任一侧轨道连接组件闭合 360° 成环后自动激活星环共享空间。",
+        "ENUS": "Complete either inner or outer Orbital Connection ring to activate shared storage.",
+        "FRFR": "Fermez un anneau de connexion orbital (360°) pour activer le stockage partagé.",
+        "DEDE": "Schließe einen Verbindungsring (360°), um das gemeinsame Lager zu aktivieren.",
+        "JAJP": "内側または外側の軌道接続コンポーネントを360°閉環すると共有倉庫が解放されます。"
+    },
+    {
+        "Name": "OrbitalRingTechTreeGasStorageHintActive",
+        "ZHCN": "本星系已接入超空间中继网络：跨星系运输免翘曲器，能耗 -80%。",
+        "ENUS": "System linked to Hyper Relay network: warp-free interstellar shipping, -80% energy.",
+        "FRFR": "Système relié au réseau de relais hyper : sans distorseur, -80 % d'énergie.",
+        "DEDE": "Mit Hyperrelais-Netz verbunden: kein Warper nötig, -80 % Energieverbrauch.",
+        "JAJP": "本星系はハイパーリレー網に接続済：ワープ装置不要、消費電力 -80%。"
+    },
+    {
+        "Name": "OrbitalRingTechTreeGasStorageHintIdle",
+        "ZHCN": "在气态巨星赤道建造超空间中继器基座与核心，连通跨星系曲率通道。",
+        "ENUS": "Build a Hyper Relay Base & Core on a gas giant equator to open warp lanes.",
+        "FRFR": "Construisez un relais hyper sur l'équateur d'une géante gazeuse.",
+        "DEDE": "Baue Basis und Kern eines Hyperrelais am Äquator eines Gasriesen.",
+        "JAJP": "ガス巨星赤道にハイパーリレー基座とコアを建設し、星間ワープ網を接続します。"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStage1Title",
+        "ZHCN": "I · 轨道连接单环",
+        "ENUS": "I · Primary Ring",
+        "FRFR": "I · Anneau principal",
+        "DEDE": "I · Hauptring",
+        "JAJP": "I · 軌道接続単環"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStage1Desc",
+        "ZHCN": "高空 48 层铺设「轨道连接组件」闭合任一侧 360°。\n解锁星环巨构科技、激活共享空间与天枢座中枢能力。",
+        "ENUS": "Close either inner or outer Orbital Connection ring at height 48.\nUnlocks Orbital Ring tech, Shared Storage, and Tianshu cores.",
+        "FRFR": "Fermez l'anneau intérieur ou extérieur (alt. 48).\nDébloque la technologie, le stockage partagé et Tianshu.",
+        "DEDE": "Schließe den inneren oder äußeren Verbindungsring (Höhe 48).\nSchaltet Ring-Tech, Lager und Tianshu-Kerne frei.",
+        "JAJP": "高度48で「軌道接続コンポーネント」を片側360°閉環。\n星環巨構技術・共有倉庫・天枢座中枢機能を解放します。"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStage1ProgFmt",
+        "ZHCN": "内环 {0}° / 外环 {1}°",
+        "ENUS": "In {0}° / Out {1}°",
+        "FRFR": "Int. {0}° / Ext. {1}°",
+        "DEDE": "Innen {0}° / Außen {1}°",
+        "JAJP": "内 {0}° / 外 {1}°"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStage2Title",
+        "ZHCN": "II · 双环满构工程",
+        "ENUS": "II · Dual-Ring Expansion",
+        "FRFR": "II · Double anneau",
+        "DEDE": "II · Doppelring-Ausbau",
+        "JAJP": "II · 二重環完全構造"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStage2Desc",
+        "ZHCN": "内、外双侧「轨道连接组件」同时闭合 360°。\n同步轨道设施槽位翻倍，无需太空电梯亦可建造悬空设施。",
+        "ENUS": "Close both inner and outer Orbital Connection rings.\nDoubles orbital facility slots, unlocking mid-span suspended slots.",
+        "FRFR": "Fermez les deux anneaux de connexion.\nDouble le nombre d'emplacements orbitaux disponibles.",
+        "DEDE": "Schließe beide Verbindungsringe.\nVerdoppelt die Orbitalplätze und schaltet Zwischenplätze frei.",
+        "JAJP": "内外両側の軌道接続コンポーネントを360°閉環。\n軌道施設スロットが2倍に拡張され、中間スロットが解放されます。"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStage2ProgFmt",
+        "ZHCN": "已解锁槽位：{0} / {1}",
+        "ENUS": "Unlocked Slots: {0} / {1}",
+        "FRFR": "Emplacements : {0} / {1}",
+        "DEDE": "Plätze frei: {0} / {1}",
+        "JAJP": "解放スロット：{0} / {1}"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStage3Title",
+        "ZHCN": "III · 星环电网环路",
+        "ENUS": "III · Power Grid Loop",
+        "FRFR": "III · Réseau électrique",
+        "DEDE": "III · Stromnetzring",
+        "JAJP": "III · 星環電力網ループ"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStage3Desc",
+        "ZHCN": "43 层外侧铺设「星环电网环路」闭合 360°（需主环闭合）。\n向全行星广播无线电力，全球建筑免电线杆自动并网。",
+        "ENUS": "Close the Orbital Ring Power Grid Loop at height 43 (outer).\nBroadcasts planet-wide wireless power without power poles.",
+        "FRFR": "Fermez la boucle électrique à l'altitude 43 (extérieur).\nAlimente toute la planète sans poteaux électriques.",
+        "DEDE": "Schließe den Stromnetzring auf Höhe 43 (außen).\nVersorgt den gesamten Planeten drahtlos ohne Strommasten.",
+        "JAJP": "高度43外側で「星環電力網ループ」を360°閉環（主環必須）。\n惑星全域へ無線給電し、電柱不要で全施設を自動接続します。"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStage4Title",
+        "ZHCN": "IV · 粒子加速轨道",
+        "ENUS": "IV · Particle Accelerator",
+        "FRFR": "IV · Accélérateur orbital",
+        "DEDE": "IV · Teilchenbeschleuniger",
+        "JAJP": "IV · 粒子加速軌道"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStage4Desc",
+        "ZHCN": "43 层内侧铺设「粒子加速轨道」闭合 360° 并建总控站。\n驱动行星级星环对撞机（50× 生产速度 / 卫星 25×）。",
+        "ENUS": "Close the Particle Acceleration Orbit at height 43 (inner) with Control Station.\nDrives the Orbital Ring Collider (50× speed / 25× on moons).",
+        "FRFR": "Fermez l'orbite d'accélération (alt. 43, intérieur) avec la station de contrôle.\nAlimente le collisionneur orbital (50× / 25× sur lune).",
+        "DEDE": "Schließe den Beschleunigerring (Höhe 43, innen) mit Leitstation.\nBetreibt den Ringbeschleuniger (50× / 25× auf Monden).",
+        "JAJP": "高度43内側で「粒子加速軌道」を閉環し総括ステーションを建設。\n惑星規模の星環衝突型加速器（50倍速・衛星25倍速）を稼働。"
+    },
+    {
+        "Name": "OrbitalRingTechTreeDegProgFmt",
+        "ZHCN": "轨道覆盖：{0}° / 360° ({1:F0}%)",
+        "ENUS": "Coverage: {0}° / 360° ({1:F0}%)",
+        "FRFR": "Couverture : {0}° / 360° ({1:F0}%)",
+        "DEDE": "Abdeckung: {0}° / 360° ({1:F0}%)",
+        "JAJP": "軌道被覆：{0}° / 360° ({1:F0}%)"
+    },
+    {
+        "Name": "OrbitalRingTechTreeGasNAProgress",
+        "ZHCN": "气态巨星无同步轨道环",
+        "ENUS": "Not applicable on Gas Giant",
+        "FRFR": "Non applicable (géante gazeuse)",
+        "DEDE": "Nicht für Gasriesen",
+        "JAJP": "ガス巨星は対象外"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusComplete",
+        "ZHCN": "★ 已成环激活",
+        "ENUS": "★ ACTIVE",
+        "FRFR": "★ ACTIF",
+        "DEDE": "★ AKTIV",
+        "JAJP": "★ 稼働中"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusDualUnlocked",
+        "ZHCN": "★ 满构双倍槽",
+        "ENUS": "★ 2× SLOTS",
+        "FRFR": "★ 2× PLACES",
+        "DEDE": "★ 2× PLÄTZE",
+        "JAJP": "★ 全枠解放"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusGlobalPowerOn",
+        "ZHCN": "★ 全球供电在线",
+        "ENUS": "★ GLOBAL POWER",
+        "FRFR": "★ RÉSEAU GLOBAL",
+        "DEDE": "★ GLOBALES NETZ",
+        "JAJP": "★ 全球給電中"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusColliderOnline",
+        "ZHCN": "★ 对撞机就绪",
+        "ENUS": "★ COLLIDER READY",
+        "FRFR": "★ PRÊT",
+        "DEDE": "★ BEREIT",
+        "JAJP": "★ 加速器稼働可"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusNeedColliderStation",
+        "ZHCN": "○ 待建总控站",
+        "ENUS": "○ NEED STATION",
+        "FRFR": "○ STATION REQUISE",
+        "DEDE": "○ LEITSTATION FEHLT",
+        "JAJP": "○ 総括駅未建設"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusNeedMainRing",
+        "ZHCN": "○ 需先闭合主环",
+        "ENUS": "○ NEED MAIN RING",
+        "FRFR": "○ ANNEAU REQUIS",
+        "DEDE": "○ HAUPTRING NÖTIG",
+        "JAJP": "○ 主環閉環が必要"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusBuildingFmt",
+        "ZHCN": "构筑中 ({0:F0}%)",
+        "ENUS": "Building ({0:F0}%)",
+        "FRFR": "En cours ({0:F0}%)",
+        "DEDE": "Im Bau ({0:F0}%)",
+        "JAJP": "建造中 ({0:F0}%)"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusIdle",
+        "ZHCN": "未开工",
+        "ENUS": "Idle",
+        "FRFR": "Inactif",
+        "DEDE": "Inaktiv",
+        "JAJP": "未着手"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusNA",
+        "ZHCN": "不适用",
+        "ENUS": "N/A",
+        "FRFR": "N/A",
+        "DEDE": "K.A.",
+        "JAJP": "対象外"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusOnline",
+        "ZHCN": "● 在线运行",
+        "ENUS": "● ONLINE",
+        "FRFR": "● EN LIGNE",
+        "DEDE": "● ONLINE",
+        "JAJP": "● 稼働中"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusOffline",
+        "ZHCN": "未激活",
+        "ENUS": "Offline",
+        "FRFR": "Hors ligne",
+        "DEDE": "Offline",
+        "JAJP": "未稼働"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusStandby",
+        "ZHCN": "待机中",
+        "ENUS": "Standby",
+        "FRFR": "En veille",
+        "DEDE": "Bereitschaft",
+        "JAJP": "待機中"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusNotBuilt",
+        "ZHCN": "未部署",
+        "ENUS": "Not Built",
+        "FRFR": "Non construit",
+        "DEDE": "Nicht gebaut",
+        "JAJP": "未配備"
+    },
+    {
+        "Name": "OrbitalRingTechTreeStatusNeedWetware",
+        "ZHCN": "缺湿件主机",
+        "ENUS": "Need Wetware",
+        "FRFR": "Hôtes requis",
+        "DEDE": "Wetware fehlt",
+        "JAJP": "湿件ホスト不足"
+    },
+    {
+        "Name": "OrbitalRingTechTreeGlobalSystemsTitle",
+        "ZHCN": "天枢座全球中枢 & 星系级工程  ·  GLOBAL ORBITAL SYSTEMS",
+        "ENUS": "TIANSHU GLOBAL CORES & SYSTEM MEGASTRUCTURES",
+        "FRFR": "NOYAUX GLOBAUX TIANSHU & MÉGASTRUCTURES",
+        "DEDE": "TIANSHU-GLOBALKERNE & SYSTEM-MEGASTRUKTUREN",
+        "JAJP": "天枢座グローバル中枢 & 星系メガストラクチャー"
+    },
+    {
+        "Name": "OrbitalRingTechTreeSysGlobalInc",
+        "ZHCN": "全球增产中枢",
+        "ENUS": "Global Proliferator",
+        "FRFR": "Prolifération globale",
+        "DEDE": "Globale Proliferation",
+        "JAJP": "全球増産中枢"
+    },
+    {
+        "Name": "OrbitalRingTechTreeSysShield",
+        "ZHCN": "星环护盾组件",
+        "ENUS": "Orbital Ring Shield",
+        "FRFR": "Bouclier orbital",
+        "DEDE": "Orbitalring-Schild",
+        "JAJP": "星環シールド"
+    },
+    {
+        "Name": "OrbitalRingTechTreeSysLathe",
+        "ZHCN": "突触凝练机",
+        "ENUS": "Synaptic Lathe",
+        "FRFR": "Tour synaptique",
+        "DEDE": "Synaptische Drehbank",
+        "JAJP": "シナプス旋盤"
+    },
+    {
+        "Name": "OrbitalRingTechTreeSysDeceptive",
+        "ZHCN": "欺骗型广播塔",
+        "ENUS": "Deceptive Tower",
+        "FRFR": "Tour de brouillage",
+        "DEDE": "Täuschungssender",
+        "JAJP": "欺瞞放送塔"
+    },
+    {
+        "Name": "OrbitalRingTechTreeSysHyperRelay",
+        "ZHCN": "超空间中继器",
+        "ENUS": "Hyper Relay",
+        "FRFR": "Relais hyper",
+        "DEDE": "Hyperrelais",
+        "JAJP": "ハイパーリレー"
+    },
+    {
+        "Name": "OrbitalRingTechTreeIncLv1",
+        "ZHCN": "伺服天穹组件",
+        "ENUS": "Servo Sky (Mk.I)",
+        "FRFR": "Dôme Servo (Nv.1)",
+        "DEDE": "Servo-Kuppel (St.1)",
+        "JAJP": "サーボ天穹 (Lv.1)"
+    },
+    {
+        "Name": "OrbitalRingTechTreeIncLv2",
+        "ZHCN": "智能方尖碑",
+        "ENUS": "Smart Obelisk (Mk.II)",
+        "FRFR": "Obélisque (Nv.2)",
+        "DEDE": "Obelisk (St.2)",
+        "JAJP": "スマートオベリスク (Lv.2)"
+    },
+    {
+        "Name": "OrbitalRingTechTreeIncLv3",
+        "ZHCN": "亿万械国",
+        "ENUS": "Mechanical Nation (Mk.III)",
+        "FRFR": "Nation Méca (Nv.3)",
+        "DEDE": "Maschinenreich (St.3)",
+        "JAJP": "億万械国 (Lv.3)"
+    },
+    {
+        "Name": "OrbitalRingTechTreeIncLv1Detail",
+        "ZHCN": "全球制造台一级增产",
+        "ENUS": "Planet-wide Mk.I spray",
+        "FRFR": "Prolifération Nv.1 globale",
+        "DEDE": "Planetenweite St.1-Proliferation",
+        "JAJP": "全球組立機 Lv.1 増産"
+    },
+    {
+        "Name": "OrbitalRingTechTreeIncLv2Detail",
+        "ZHCN": "全球制造台二级增产",
+        "ENUS": "Planet-wide Mk.II spray",
+        "FRFR": "Prolifération Nv.2 globale",
+        "DEDE": "Planetenweite St.2-Proliferation",
+        "JAJP": "全球組立機 Lv.2 増産"
+    },
+    {
+        "Name": "OrbitalRingTechTreeIncLv3Detail",
+        "ZHCN": "全球制造台三级增产",
+        "ENUS": "Planet-wide Mk.III spray",
+        "FRFR": "Prolifération Nv.3 globale",
+        "DEDE": "Planetenweite St.3-Proliferation",
+        "JAJP": "全球組立機 Lv.3 増産"
+    },
+    {
+        "Name": "OrbitalRingTechTreeIncIdleDetail",
+        "ZHCN": "天枢座挂载伺服/方尖碑/械国",
+        "ENUS": "Mount on Tianshu Throne",
+        "FRFR": "Installer sur Tianshu",
+        "DEDE": "Auf Tianshu-Thron bauen",
+        "JAJP": "天枢座に増産コアを搭載"
+    },
+    {
+        "Name": "OrbitalRingTechTreeShieldActiveDetail",
+        "ZHCN": "全行星高空护盾覆盖",
+        "ENUS": "Full planetary shield (90.8m)",
+        "FRFR": "Bouclier planétaire complet",
+        "DEDE": "Vollständiger Planetenschild",
+        "JAJP": "惑星全域高高度シールド"
+    },
+    {
+        "Name": "OrbitalRingTechTreeShieldIdleDetail",
+        "ZHCN": "需成环星环与天枢座",
+        "ENUS": "Requires Ring + Tianshu",
+        "FRFR": "Anneau + Tianshu requis",
+        "DEDE": "Ring + Tianshu nötig",
+        "JAJP": "成環星環＋天枢座が必要"
+    },
+    {
+        "Name": "OrbitalRingTechTreeLatheActiveDetail",
+        "ZHCN": "研究站额外哈希产出",
+        "ENUS": "Extra lab hash output",
+        "FRFR": "Hachage de recherche bonus",
+        "DEDE": "Zusätzliche Forschungs-Hashes",
+        "JAJP": "研究施設の追加ハッシュ"
+    },
+    {
+        "Name": "OrbitalRingTechTreeLatheIdleDetail",
+        "ZHCN": "消耗湿件主机加速科研",
+        "ENUS": "Consumes Wetware Hosts",
+        "FRFR": "Consomme hôtes humides",
+        "DEDE": "Verbraucht Wetware-Hosts",
+        "JAJP": "湿件ホストで研究加速"
+    },
+    {
+        "Name": "OrbitalRingTechTreeTinderBlocked",
+        "ZHCN": "● 火种已封锁",
+        "ENUS": "● BLOCKED",
+        "FRFR": "● BLOQUÉ",
+        "DEDE": "● BLOCKIERT",
+        "JAJP": "● 播種遮断中"
+    },
+    {
+        "Name": "OrbitalRingTechTreeDeceptiveActiveDetail",
+        "ZHCN": "阻止黑雾向本星系发射火种",
+        "ENUS": "Dark Fog tinders blocked",
+        "FRFR": "Graines Dark Fog bloquées",
+        "DEDE": "Dark-Fog-Keime blockiert",
+        "JAJP": "本星系への火種発射を阻止"
+    },
+    {
+        "Name": "OrbitalRingTechTreeDeceptiveIdleDetail",
+        "ZHCN": "阻断黑雾巢穴火种发射",
+        "ENUS": "Blocks Dark Fog tinders",
+        "FRFR": "Bloque les graines Dark Fog",
+        "DEDE": "Blockiert Dark-Fog-Keime",
+        "JAJP": "ダークフォグの火種を妨害"
+    },
+    {
+        "Name": "OrbitalRingTechTreeRelayConnected",
+        "ZHCN": "★ 通道已连通",
+        "ENUS": "★ LINKED",
+        "FRFR": "★ RELIÉ",
+        "DEDE": "★ VERBUNDEN",
+        "JAJP": "★ 接続済"
+    },
+    {
+        "Name": "OrbitalRingTechTreeRelayActiveDetail",
+        "ZHCN": "跨星系免翘曲 / 能耗 -80%",
+        "ENUS": "No warpers / -80% energy",
+        "FRFR": "Sans distorseur / -80 %",
+        "DEDE": "Ohne Warper / -80 % Energie",
+        "JAJP": "ワープ不要 / 電力 -80%"
+    },
+    {
+        "Name": "OrbitalRingTechTreeRelayIdleDetail",
+        "ZHCN": "建于本星系气态巨星赤道",
+        "ENUS": "Build on system gas giant",
+        "FRFR": "Sur géante gazeuse du système",
+        "DEDE": "Auf System-Gasriesen bauen",
+        "JAJP": "本星系のガス巨星赤道に建設"
+    },
+    {
+        "Name": "OrbitalRingTechTreeManifestTitle",
+        "ZHCN": "当前星环在轨设施清单  ·  ORBITAL FACILITY MANIFEST",
+        "ENUS": "ORBITAL FACILITY MANIFEST (SELECTED RING)",
+        "FRFR": "MANIFESTE DES INSTALLATIONS ORBITALES",
+        "DEDE": "ORBITALANLAGEN-ÜBERSICHT (GEWÄHLTER RING)",
+        "JAJP": "選択星環の軌道施設一覧  ·  ORBITAL FACILITY MANIFEST"
+    },
+    {
+        "Name": "OrbitalRingTechTreeFacElevator",
+        "ZHCN": "太空电梯",
+        "ENUS": "Space Elevator",
+        "FRFR": "Ascenseur spatial",
+        "DEDE": "Weltraumaufzug",
+        "JAJP": "軌道エレベーター"
+    },
+    {
+        "Name": "OrbitalRingTechTreeFacLogistics",
+        "ZHCN": "太空 / 深空物流港",
+        "ENUS": "Space / Deep Ports",
+        "FRFR": "Ports spatiaux",
+        "DEDE": "Raum- / Tiefraumhäfen",
+        "JAJP": "宇宙 / 深宇宙物流港"
+    },
+    {
+        "Name": "OrbitalRingTechTreeFacSmelter",
+        "ZHCN": "轨道熔炼站",
+        "ENUS": "Orbital Smelter",
+        "FRFR": "Fonderie orbitale",
+        "DEDE": "Orbitalschmelze",
+        "JAJP": "軌道精錬ステーション"
+    },
+    {
+        "Name": "OrbitalRingTechTreeFacDockHydro",
+        "ZHCN": "太空船坞 / 水培舱",
+        "ENUS": "Dock / Hydroponic",
+        "FRFR": "Chantier / Hydroponie",
+        "DEDE": "Raumdock / Hydroponik",
+        "JAJP": "宇宙造船所 / 水耕槽"
+    },
+    {
+        "Name": "OrbitalRingTechTreeFacCollider",
+        "ZHCN": "星环对撞机总控站",
+        "ENUS": "Ring Collider Ctrl",
+        "FRFR": "Station collisionneur",
+        "DEDE": "Beschleuniger-Leitst.",
+        "JAJP": "星環加速器総括駅"
+    },
+    {
+        "Name": "OrbitalRingTechTreeFacReactor",
+        "ZHCN": "反物质堆（核/基）",
+        "ENUS": "Antimatter (Core/Base)",
+        "FRFR": "Antimatière (Cœur/Base)",
+        "DEDE": "Antimaterie (Kern/Basis)",
+        "JAJP": "反物質炉（炉心/基座）"
+    },
+    {
+        "Name": "OrbitalRingTechTreeFacDefense",
+        "ZHCN": "炮台/弹射（核/座）",
+        "ENUS": "Defense (Core/Base)",
+        "FRFR": "Défense (Cœur/Base)",
+        "DEDE": "Abwehr (Kern/Basis)",
+        "JAJP": "防衛/射出（コア/観測）"
+    },
+    {
+        "Name": "OrbitalRingTechTreeFacTianshu",
+        "ZHCN": "天枢座（核/基）",
+        "ENUS": "Tianshu (Core/Base)",
+        "FRFR": "Tianshu (Cœur/Base)",
+        "DEDE": "Tianshu (Kern/Basis)",
+        "JAJP": "天枢座（コア/基座）"
+    },
+    {
+        "Name": "OrbitalRingTechTreeFooterHint",
+        "ZHCN": "建造提示：赤道 ±10 格（卫星 0°）建太空电梯与设施  ·  可在上方卡片一键铺设闭合星环轨道（从背包/物流背包扣除材料，沙盒免费）",
+        "ENUS": "Guide: Build Elevators & Facilities at ±10 lat (0° on moons)  ·  Use stage cards to one-click pave closed tracks (uses inventory/delivery; free in sandbox)",
+        "FRFR": "Guide : Ascenseurs à ±10 lat. (0° sur lune)  ·  Pose rapide des anneaux depuis les cartes (inventaire/livraison ; gratuit en bac à sable)",
+        "DEDE": "Hinweis: Aufzüge bei ±10° Breite (Monde 0°)  ·  Ringe per Klick auf den Karten verlegen (Inventar/Lieferung; kostenlos im Sandbox-Modus)",
+        "JAJP": "建造ガイド：赤道 ±10 マス（衛星 0°）にエレベーター＆施設  ·  各カードからワンクリックで閉環軌道を敷設可能（所持品/物流から消費・サンドボックス無料）"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnDone",
+        "ZHCN": "✓ 轨道已成环",
+        "ENUS": "✓ Track Closed",
+        "FRFR": "✓ Anneau fermé",
+        "DEDE": "✓ Ring geschlossen",
+        "JAJP": "✓ 軌道閉環済"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnFmt",
+        "ZHCN": "一键铺设 (-{0})",
+        "ENUS": "Auto-Pave (-{0})",
+        "FRFR": "Pose auto (-{0})",
+        "DEDE": "Auto-Bau (-{0})",
+        "JAJP": "一括敷設 (-{0})"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnFree",
+        "ZHCN": "一键铺设 (沙盒免费)",
+        "ENUS": "Auto-Pave (Free)",
+        "FRFR": "Pose auto (Gratuit)",
+        "DEDE": "Auto-Bau (Gratis)",
+        "JAJP": "一括敷設 (無料)"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnConfirmFmt",
+        "ZHCN": "确认扣除 ×{0}?",
+        "ENUS": "Confirm -{0}?",
+        "FRFR": "Confirmer -{0} ?",
+        "DEDE": "Bestätigen -{0}?",
+        "JAJP": "消費 ×{0} 確認?"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnConfirmFree",
+        "ZHCN": "确认铺设 (免费)?",
+        "ENUS": "Confirm Free Pave?",
+        "FRFR": "Confirmer (Gratuit) ?",
+        "DEDE": "Kostenlos bauen?",
+        "JAJP": "無料敷設を確認?"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnLackFmt",
+        "ZHCN": "材料不足 ({0}/{1})",
+        "ENUS": "Need {0}/{1}",
+        "FRFR": "Manque {0}/{1}",
+        "DEDE": "Fehlt {0}/{1}",
+        "JAJP": "資材不足 ({0}/{1})"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnNeedLocal",
+        "ZHCN": "需抵达该星球",
+        "ENUS": "Travel to Planet",
+        "FRFR": "Aller sur planète",
+        "DEDE": "Planet besuchen",
+        "JAJP": "対象惑星へ移動"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnGasNA",
+        "ZHCN": "气态巨星不可铺设",
+        "ENUS": "Gas Giant N/A",
+        "FRFR": "Géante gazeuse",
+        "DEDE": "Gasriese k.A.",
+        "JAJP": "ガス巨星は不可"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnMPDisabled",
+        "ZHCN": "联机暂不支持",
+        "ENUS": "Singleplayer Only",
+        "FRFR": "Solo uniquement",
+        "DEDE": "Nur Einzelspieler",
+        "JAJP": "マルチ非対応"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnLocked",
+        "ZHCN": "需解锁轨道科技",
+        "ENUS": "Tech Locked",
+        "FRFR": "Tech verrouillée",
+        "DEDE": "Tech gesperrt",
+        "JAJP": "技術未解放"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveConfirmHintFmt",
+        "ZHCN": "再次点击确认一键铺设：将从背包/物流背包扣除 {0} ×{1} 并自动铺设闭环",
+        "ENUS": "Click again to confirm auto-pave: consumes {0} ×{1} from inventory/delivery and closes the ring",
+        "FRFR": "Cliquez à nouveau pour confirmer : consomme {0} ×{1} (inventaire/livraison) et ferme l'anneau",
+        "DEDE": "Erneut klicken zum Bestätigen: verbraucht {0} ×{1} aus Inventar/Lieferung und schließt den Ring",
+        "JAJP": "もう一度クリックで確定：所持品/物流から {0} ×{1} を消費して自動閉環します"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveConfirmHintFreeFmt",
+        "ZHCN": "再次点击确认一键铺设（沙盒免费）：将自动铺设 {0} ×{1} 并闭合成环",
+        "ENUS": "Click again to confirm free sandbox auto-pave: builds {0} ×{1} and closes the ring",
+        "FRFR": "Cliquez à nouveau pour confirmer (bac à sable) : pose {0} ×{1} et ferme l'anneau",
+        "DEDE": "Erneut klicken zum Bestätigen (Sandbox): baut {0} ×{1} und schließt den Ring",
+        "JAJP": "もう一度クリックで確定（サンドボックス無料）：{0} ×{1} を敷設して閉環します"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveSuccess",
+        "ZHCN": "✓ 一键铺设完成：新建 {0} 节轨道，消耗 {1} ×{2}",
+        "ENUS": "✓ Auto-pave complete: built {0} track segments, consumed {1} ×{2}",
+        "FRFR": "✓ Pose terminée : {0} segments construits, {1} ×{2} consommés",
+        "DEDE": "✓ Auto-Bau abgeschlossen: {0} Segmente gebaut, {1} ×{2} verbraucht",
+        "JAJP": "✓ 一括敷設完了：{0} 節の軌道を建設、{1} ×{2} を消費しました"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveSuccessFree",
+        "ZHCN": "✓ 一键铺设完成（沙盒免费）：新建 {0} 节轨道并自动合环",
+        "ENUS": "✓ Auto-pave complete (Sandbox Free): built {0} track segments and closed the ring",
+        "FRFR": "✓ Pose terminée (Gratuit) : {0} segments construits et anneau fermé",
+        "DEDE": "✓ Auto-Bau abgeschlossen (Sandbox): {0} Segmente gebaut und Ring geschlossen",
+        "JAJP": "✓ 一括敷設完了（サンドボックス無料）：{0} 節の軌道を建設し閉環しました"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveErrUnavailable",
+        "ZHCN": "当前阶段暂不可一键铺设",
+        "ENUS": "Auto-pave is unavailable for this stage",
+        "FRFR": "Pose automatique indisponible pour cette étape",
+        "DEDE": "Auto-Bau ist für diese Stufe nicht verfügbar",
+        "JAJP": "この段階では一括敷設できません"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveErrNotLocal",
+        "ZHCN": "请先抵达目标星球后再执行一键铺设",
+        "ENUS": "Travel to the target planet before auto-paving",
+        "FRFR": "Rendez-vous sur la planète cible avant de poser l'anneau",
+        "DEDE": "Reise zuerst zum Zielplaneten, bevor du den Ring baust",
+        "JAJP": "対象惑星へ移動してから一括敷設を実行してください"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveErrInsufficient",
+        "ZHCN": "材料不足：背包与物流背包仅有 {0}，需要 {1}",
+        "ENUS": "Insufficient items: {0} available in inventory/delivery, {1} required",
+        "FRFR": "Matériaux insuffisants : {0} disponibles (inventaire/livraison), {1} requis",
+        "DEDE": "Unzureichende Materialien: {0} im Inventar/Lieferung, {1} benötigt",
+        "JAJP": "資材不足：所持品・物流に {0} 個（必要数 {1} 個）"
     }
 ]
