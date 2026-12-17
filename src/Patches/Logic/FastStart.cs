@@ -7,7 +7,6 @@ namespace ProjectOrbitalRing.Patches.Logic
     {
         internal static void Register(ModContext mod)
         {
-            mod.SetDisplayName("星环", "Orbital Ring");
             mod.NewGameOptions.Toggle("fastStart", "OrbitalRingFastStart", "OrbitalRingFastStartTip");
             mod.OnNewGame(game => {
                 if (mod.NewGameOptions.IsEnabled("fastStart")) Apply(game);

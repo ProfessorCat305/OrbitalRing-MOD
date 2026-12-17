@@ -13,6 +13,13 @@ namespace ProjectOrbitalRing
         internal static void Main()
         {
             string releasePath = Path.Combine(SolutionPath, "release");
+            string pluginsPath = Path.Combine(releasePath, "plugins");
+            string bundledNewtonsoft = Path.Combine(pluginsPath, "Newtonsoft.Json.dll");
+            if (File.Exists(bundledNewtonsoft)) File.Delete(bundledNewtonsoft);
+
+            string resourceDll = Path.Combine(pluginsPath, "ProjectOrbitalRing.Resource.dll");
+            if (!File.Exists(resourceDll))
+                throw new FileNotFoundException("Missing companion resource assembly in release/plugins.", resourceDll);
 
             foreach (string path in Directory.GetFiles(releasePath, "*.zip").Where(File.Exists)) File.Delete(path);
 

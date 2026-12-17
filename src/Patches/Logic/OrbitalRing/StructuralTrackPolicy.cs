@@ -1,5 +1,6 @@
 using DSPCore;
 using HarmonyLib;
+using ProjectOrbitalRing.Utils;
 using UnityEngine;
 using static ProjectOrbitalRing.Patches.Logic.OrbitalRing.PosTool;
 
@@ -13,8 +14,10 @@ namespace ProjectOrbitalRing.Patches.Logic.OrbitalRing
         internal static void Configure(OptionSection config)
         {
             Enabled = config.BindBool("StructuralTracks", true,
-                "Build orbital tracks as structural links with automatic direction and disabled cargo transport. " +
-                "Restart the game to apply changes.\n轨道按结构连接建造，自动整理方向并关闭货物运输。重启游戏后生效。").Value;
+                "OrbitalRing.Option.StructuralTracks.Desc".TranslateFromJson(),
+                new OptionUi(DisplayName: "OrbitalRing.Option.StructuralTracks") {
+                    Tooltip = "OrbitalRing.Option.StructuralTracks.Desc",
+                }).Value;
         }
 
         internal static bool IsTrackItem(int itemId) => TryGetTrackPlacement(itemId, out _, out _);

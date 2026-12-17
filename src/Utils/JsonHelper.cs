@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using Newtonsoft.Json;
 using UnityEngine;
+using static ProjectOrbitalRing.ProjectOrbitalRing;
 
 // ReSharper disable InconsistentNaming
 // ReSharper disable MemberCanBeInternal
@@ -16,10 +17,10 @@ namespace ProjectOrbitalRing.Utils
 {
     internal static class JsonHelper
     {
-        private static readonly Assembly Assembly = Assembly.GetExecutingAssembly();
+        private static Assembly ResourceSource => ResourceAssembly ?? Assembly.GetExecutingAssembly();
 
         internal static T[] GetJsonContent<T>(string json) =>
-            JsonConvert.DeserializeObject<T[]>(new StreamReader(Assembly.GetManifestResourceStream($"ProjectOrbitalRing.data.{json}.json"))
+            JsonConvert.DeserializeObject<T[]>(new StreamReader(ResourceSource.GetManifestResourceStream($"ProjectOrbitalRing.Resource.data.{json}.json"))
                .ReadToEnd());
 
         internal static string SerializeObject(object obj) =>
@@ -403,17 +404,6 @@ namespace ProjectOrbitalRing.Utils
 
             return proto;
         }
-    }
-
-    [Serializable]
-    public class StringProtoJson
-    {
-        public string Name { get; set; }
-        public string ZHCN { get; set; }
-        public string ENUS { get; set; }
-        public string FRFR { get; set; }
-        public string DEDE { get; set; }
-        public string JAJP { get; set; }
     }
 
     [Serializable]

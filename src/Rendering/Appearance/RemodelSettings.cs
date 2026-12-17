@@ -1,4 +1,5 @@
 using DSPCore;
+using ProjectOrbitalRing.Utils;
 
 namespace ProjectOrbitalRing.Rendering
 {
@@ -15,15 +16,15 @@ namespace ProjectOrbitalRing.Rendering
 
         internal static void Configure(OptionSection config)
         {
-            Structure = Bind(config, "Structure", "轨道连接组件改模");
-            Power = Bind(config, "Power", "星环电网组件改模");
-            Accelerator = Bind(config, "Accelerator", "粒子加速轨道改模");
-            AirRail = Bind(config, "AirRail", "空轨改模");
-            RingBraces = Bind(config, "RingBraces", "完整环之间的连接支架");
-            FacilityAttachments = Bind(config, "FacilityAttachments", "轨道设施接口和环位配套模型");
+            Structure = Bind(config, "Structure", "OrbitalRing.Option.Remodel.Structure", "OrbitalRing.Option.Remodel.Structure.Desc");
+            Power = Bind(config, "Power", "OrbitalRing.Option.Remodel.Power", "OrbitalRing.Option.Remodel.Power.Desc");
+            Accelerator = Bind(config, "Accelerator", "OrbitalRing.Option.Remodel.Accelerator", "OrbitalRing.Option.Remodel.Accelerator.Desc");
+            AirRail = Bind(config, "AirRail", "OrbitalRing.Option.Remodel.AirRail", "OrbitalRing.Option.Remodel.AirRail.Desc");
+            RingBraces = Bind(config, "RingBraces", "OrbitalRing.Option.Remodel.RingBraces", "OrbitalRing.Option.Remodel.RingBraces.Desc");
+            FacilityAttachments = Bind(config, "FacilityAttachments", "OrbitalRing.Option.Remodel.FacilityAttachments", "OrbitalRing.Option.Remodel.FacilityAttachments.Desc");
         }
 
-        private static bool Bind(OptionSection config, string key, string description) =>
-            config.BindBool(key, true, "启用" + description + "。重启游戏后生效。", new OptionUi(DisplayName: description)).Value;
+        private static bool Bind(OptionSection config, string key, string nameKey, string descKey) =>
+            config.BindBool(key, true, descKey.TranslateFromJson(), new OptionUi(DisplayName: nameKey) { Tooltip = descKey }).Value;
     }
 }

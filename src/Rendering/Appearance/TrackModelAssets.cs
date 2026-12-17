@@ -72,7 +72,7 @@ namespace ProjectOrbitalRing.Rendering
 
     internal static class TrackModelAssets
     {
-        private const string ResourceName = "ProjectOrbitalRing.assets.models.orbital-track-models";
+        private const string ResourceName = "ProjectOrbitalRing.Resource.assets.models.orbital-track-models";
         private static AssetBundle bundle;
         private static readonly Dictionary<string, UnityEngine.Object> sharedAssets =
             new Dictionary<string, UnityEngine.Object>(StringComparer.Ordinal);
@@ -219,7 +219,8 @@ namespace ProjectOrbitalRing.Rendering
             }
 
             byte[] data;
-            using (Stream resource = Assembly.GetExecutingAssembly().GetManifestResourceStream(ResourceName))
+            Assembly resourceSource = global::ProjectOrbitalRing.ProjectOrbitalRing.ResourceAssembly ?? Assembly.GetExecutingAssembly();
+            using (Stream resource = resourceSource.GetManifestResourceStream(ResourceName))
             {
                 if (resource == null)
                 {

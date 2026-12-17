@@ -20,7 +20,6 @@ using ProjectOrbitalRing.Patches.UI.PlanetFocus;
 using ProjectOrbitalRing.Utils;
 using static ProjectOrbitalRing.Utils.JsonDataUtils;
 using static ProjectOrbitalRing.Utils.CopyModelUtils;
-using static ProjectOrbitalRing.Utils.TranslateUtils;
 using static ProjectOrbitalRing.Patches.Logic.AddVein.AddVeinPatches;
 using static ProjectOrbitalRing.Patches.Logic.AddVein.ModifyPlanetTheme;
 using static ProjectOrbitalRing.Patches.Logic.LogisticsInterchangePatches;
@@ -72,6 +71,7 @@ namespace ProjectOrbitalRing
         internal static int[] TableID;
 
         internal static string ModPath;
+        internal static Assembly ResourceAssembly { get; private set; }
 
         internal static OptionEntry<bool> ShowMessageBoxEntry;
         internal static OptionEntry<int> ProductOverflowEntry;
@@ -91,7 +91,9 @@ namespace ProjectOrbitalRing
         #region Configs
 
             var mod = DspCore.Bind(this);
-            RegisterStrings();
+            ResourceAssembly = mod.LoadResourceAssembly("ProjectOrbitalRing.Resource.dll");
+            mod.Localization.LoadEmbeddedByLanguage("ProjectOrbitalRing.Resource.Locale.", ResourceAssembly, defaultLanguage: "zh-CN");
+            mod.SetDisplayName("OrbitalRing.ModTitle");
             if (!InstallationCheckPlugin.PreloaderInstalled) {
                 enabled = false;
                 return;
@@ -107,12 +109,13 @@ namespace ProjectOrbitalRing
             mod.ClaimExclusiveDomain(ExclusiveDomains.VanillaOverhaul,
                 "ProjectOrbitalRing total overhaul of vanilla items, recipes, planets, and tech tree");
 
-            StructuralTrackPolicy.Configure(mod.OptionsSection("Orbital tracks", MODNAME).ForSettingsPage());
-            RemodelSettings.Configure(mod.OptionsSection("Remodels", MODNAME).ForSettingsPage());
-            var settings = mod.OptionsSection("config", MODNAME).ForSettingsPage();
+            StructuralTrackPolicy.Configure(mod.OptionsSection("Orbital tracks").ForSettingsPage());
+            RemodelSettings.Configure(mod.OptionsSection("Remodels").ForSettingsPage());
+            var settings = mod.OptionsSection("config").ForSettingsPage();
             ShowMessageBoxEntry = settings.BindBool("ShowMessageBox", true, "ShowMessageBoxAdditionalText".TranslateFromJson(),
-                new OptionUi(DisplayName: "ShowMessageBox".TranslateFromJson()));
-            ProductOverflowEntry = settings.BindInt("ProductOverflow", 0, "多产物配方的停产条件");
+                new OptionUi(DisplayName: "ShowMessageBox") { Tooltip = "ShowMessageBoxAdditionalText" });
+            ProductOverflowEntry = settings.BindInt("ProductOverflow", 0, "OrbitalRing.Option.ProductOverflow.Desc".TranslateFromJson(),
+                new OptionUi(DisplayName: "OrbitalRing.Option.ProductOverflow") { Tooltip = "OrbitalRing.Option.ProductOverflow.Desc" });
 
         #endregion Configs
 
@@ -122,7 +125,7 @@ namespace ProjectOrbitalRing
 
             ModPath = Path.GetDirectoryName(executingAssembly.Location);
 
-            mod.MountResourceAssembly(executingAssembly, "ProjectOrbitalRing.assets.sprite.", "Assets/texpack/");
+            mod.MountResourceAssembly(ResourceAssembly, "ProjectOrbitalRing.Resource.assets.sprite.", "Assets/texpack/");
             mod.MountAssetBundle("genesis-models", "Assets/genesis-models/", "assets/genesis-models/");
             mod.MountAssetBundle("genesis-models-lab", "Assets/genesis-models-lab/", "assets/genesis-models/");
             mod.MountAssetBundle("orbitalrings-models", "Assets/orbitalrings-models/", "assets/orbitalrings-models/");

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>ProjectOrbitalRing.Resource</AssemblyName>
+    <RootNamespace>ProjectOrbitalRing.Resource</RootNamespace>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Locale\*.json" />
+    <EmbeddedResource Include="..\assets\sprite\*.png">
+      <LogicalName>ProjectOrbitalRing.Resource.assets.sprite.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\assets\sprite\tutorial\*.png">
+      <LogicalName>ProjectOrbitalRing.Resource.assets.sprite.tutorial.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\assets\texture\*.png" Exclude="..\assets\texture\orbital-brace-mount-normal.png">
+      <LogicalName>ProjectOrbitalRing.Resource.assets.texture.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\data\*.json" Exclude="..\data\strings.json">
+      <LogicalName>ProjectOrbitalRing.Resource.data.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\assets\models\orbital-track-models">
+      <LogicalName>ProjectOrbitalRing.Resource.assets.models.orbital-track-models</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>
