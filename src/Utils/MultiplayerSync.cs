@@ -19,7 +19,7 @@ namespace ProjectOrbitalRing.Utils
         internal const string PlanetDataId = MODGUID + ".planet";
         private const string GlobalId = MODGUID + ".global";
         private static int? hostOverflow;
-        internal static int ProductOverflow => Multiplayer.IsClient && hostOverflow.HasValue ? hostOverflow.Value : ProductOverflowEntry.Value;
+        internal static int ProductOverflow => Multiplayer.IsClient && hostOverflow.HasValue ? hostOverflow.Value : 0;
 
         internal static void Initialize(ModContext mod)
         {
@@ -55,7 +55,7 @@ namespace ProjectOrbitalRing.Utils
 
         private static void Export(BinaryWriter w)
         {
-            w.Write(ProductOverflowEntry.Value);
+            w.Write(0);
             // 房主在选星系界面开房时，尚无恒星光度等运行数据。
             if (GameMain.galaxy != null && !DSPGame.IsMenuDemo) WriteGlobal(w);
         }

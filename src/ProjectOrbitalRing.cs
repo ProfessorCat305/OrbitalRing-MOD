@@ -74,7 +74,6 @@ namespace ProjectOrbitalRing
         internal static Assembly ResourceAssembly { get; private set; }
 
         internal static OptionEntry<bool> ShowMessageBoxEntry;
-        internal static OptionEntry<int> ProductOverflowEntry;
 
         private Harmony Harmony;
         private IDisposable[] recipeMatchers = Array.Empty<IDisposable>();
@@ -99,7 +98,6 @@ namespace ProjectOrbitalRing
                 return;
             }
 
-            FastStart.Register(mod);
             ResearchLabPatches.Register(mod);
             OrbitalVeins.Register(mod);
             mod.ModifyAllPlanetThemes(ModifyThemeVanilla);
@@ -109,13 +107,11 @@ namespace ProjectOrbitalRing
             mod.ClaimExclusiveDomain(ExclusiveDomains.VanillaOverhaul,
                 "ProjectOrbitalRing total overhaul of vanilla items, recipes, planets, and tech tree");
 
-            StructuralTrackPolicy.Configure(mod.OptionsSection("Orbital tracks").ForSettingsPage());
-            RemodelSettings.Configure(mod.OptionsSection("Remodels").ForSettingsPage());
-            var settings = mod.OptionsSection("config").ForSettingsPage();
+            StructuralTrackPolicy.Configure(mod.OptionsSection("Orbital tracks"));
+            RemodelSettings.Configure(mod.OptionsSection("Remodels"));
+            var settings = mod.OptionsSection("config");
             ShowMessageBoxEntry = settings.BindBool("ShowMessageBox", true, "ShowMessageBoxAdditionalText".TranslateFromJson(),
                 new OptionUi(DisplayName: "ShowMessageBox") { Tooltip = "ShowMessageBoxAdditionalText" });
-            ProductOverflowEntry = settings.BindInt("ProductOverflow", 0, "OrbitalRing.Option.ProductOverflow.Desc".TranslateFromJson(),
-                new OptionUi(DisplayName: "OrbitalRing.Option.ProductOverflow") { Tooltip = "OrbitalRing.Option.ProductOverflow.Desc" });
 
         #endregion Configs
 
