@@ -24,6 +24,10 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
             public Text Desc;
             public Image BarFill;
             public Text Progress;
+            public Image PaveBorder;
+            public Image PaveBg;
+            public Button PaveBtn;
+            public Text PaveBtnText;
         }
 
         private sealed class SystemModuleUI
@@ -52,7 +56,8 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
         private static Image _tabButtonBar;
 
         private static GameObject _panelRoot;
-        private static Font _uiFont;
+        private static Font _titleFont;
+        private static Font _bodyFont;
 
         // Header controls
         private static Text _consoleTitleText;
@@ -106,6 +111,17 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
         private static int _selectedRingIndex;
         private static float _lastRefreshTime = -10f;
         private static bool _canOpenStorageNow;
+        private static PlanetOrbitalOverviewSnapshot _lastPlanetSnap;
+        private static OrbitalRingBandSnapshot _lastRingSnap;
+
+        // One-click pave 2-step confirmation & feedback state
+        private static int _pendingConfirmStage = -1;
+        private static int _pendingConfirmPlanetId;
+        private static int _pendingConfirmRingIndex;
+        private static float _pendingConfirmExpireTime;
+        private static string _feedbackMessage;
+        private static Color _feedbackColor = ColEmerald;
+        private static float _feedbackExpireTime;
 
         // Holographic sci-fi palette
         private static readonly Color ColBackdrop = new Color(0.02f, 0.05f, 0.09f, 0.72f);
@@ -161,14 +177,37 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
 
             CleanupUI();
             _boundTree = tree;
-            _uiFont = tree.tabButtonText0 != null
+            _titleFont = tree.tabButtonText0 != null
                 ? tree.tabButtonText0.font
                 : Resources.GetBuiltinResource<Font>("Arial.ttf");
+            _bodyFont = ResolveBodyFont(tree);
 
             CreateOrbitalRingTab(tree);
             CreateOrbitalRingPanel(tree);
             ApplyStaticLocalization();
             UpdateTabVisuals(tree);
+        }
+
+        private static Font ResolveBodyFont(UITechTree tree)
+        {
+            if (UIRoot.instance != null && UIRoot.instance.uiGame != null)
+            {
+                if (UIRoot.instance.uiGame.assemblerWindow != null &&
+                    UIRoot.instance.uiGame.assemblerWindow.stateText != null &&
+                    UIRoot.instance.uiGame.assemblerWindow.stateText.font != null)
+                {
+                    return UIRoot.instance.uiGame.assemblerWindow.stateText.font;
+                }
+            }
+            if (tree != null)
+            {
+                if (tree.pauseText != null && tree.pauseText.font != null)
+                    return tree.pauseText.font;
+                if (tree.showPropertyText != null && tree.showPropertyText.font != null)
+                    return tree.showPropertyText.font;
+            }
+            Font builtin = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            return builtin != null ? builtin : _titleFont;
         }
 
         private static void CleanupUI()
@@ -283,11 +322,11 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
 
         private static Text CreateText(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax,
             Vector2 pivot, Vector2 pos, Vector2 size, string content, int fontSize, TextAnchor align,
-            Color color, FontStyle style = FontStyle.Normal)
+            Color color, FontStyle style = FontStyle.Normal, bool useTitleFont = false)
         {
             RectTransform rt = CreateRect(name, parent, anchorMin, anchorMax, pivot, pos, size);
             var txt = rt.gameObject.AddComponent<Text>();
-            txt.font = _uiFont;
+            txt.font = useTitleFont ? _titleFont : _bodyFont;
             txt.text = content;
             txt.fontSize = fontSize;
             txt.alignment = align;
@@ -398,7 +437,7 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
 
             _consoleTitleText = CreateText("ConsoleTitle", headerBg.transform,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(20f, -10f), new Vector2(680f, 32f), "", 22, TextAnchor.MiddleLeft, ColCyan, FontStyle.Bold);
+                new Vector2(20f, -10f), new Vector2(680f, 32f), "", 22, TextAnchor.MiddleLeft, ColCyan, FontStyle.Normal, true);
 
             _galaxyTelemetryText = CreateText("GalaxyTelemetry", headerBg.transform,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
@@ -563,24 +602,35 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
 
                 card.Title = CreateText("Title", card.Bg.transform,
                     new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                    new Vector2(60f, -10f), new Vector2(-68f, 26f), "", 14, TextAnchor.MiddleLeft, stageAccents[i], FontStyle.Bold);
+                    new Vector2(60f, -10f), new Vector2(-68f, 24f), "", 14, TextAnchor.MiddleLeft, stageAccents[i], FontStyle.Bold);
                 card.Status = CreateText("Status", card.Bg.transform,
                     new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                    new Vector2(60f, -36f), new Vector2(-68f, 20f), "", 12, TextAnchor.MiddleLeft, ColTextSub, FontStyle.Bold);
+                    new Vector2(60f, -34f), new Vector2(-68f, 20f), "", 12, TextAnchor.MiddleLeft, ColTextSub, FontStyle.Normal);
 
                 card.Desc = CreateText("Desc", card.Bg.transform,
                     new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                    new Vector2(10f, -66f), new Vector2(-20f, 110f), "", 12, TextAnchor.UpperLeft, ColTextSub);
+                    new Vector2(10f, -60f), new Vector2(-20f, 84f), "", 12, TextAnchor.UpperLeft, ColTextSub);
+                card.Desc.lineSpacing = 1.08f;
 
                 Image barBg = CreateImage("BarBg", card.Bg.transform,
                     new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                    new Vector2(0f, 34f), new Vector2(-20f, 12f), new Color(0.03f, 0.06f, 0.10f, 1f));
+                    new Vector2(0f, 58f), new Vector2(-20f, 10f), new Color(0.03f, 0.06f, 0.10f, 1f));
                 card.BarFill = CreateImage("BarFill", barBg.transform,
                     new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
                     Vector2.zero, Vector2.zero, stageAccents[i]);
                 card.Progress = CreateText("Progress", card.Bg.transform,
                     new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                    new Vector2(0f, 8f), new Vector2(-16f, 22f), "", 12, TextAnchor.MiddleCenter, ColTextMain, FontStyle.Bold);
+                    new Vector2(0f, 37f), new Vector2(-16f, 18f), "", 11, TextAnchor.MiddleCenter, ColTextMain, FontStyle.Normal);
+
+                card.PaveBorder = CreateImage("PaveBorder", card.Bg.transform,
+                    new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                    new Vector2(0f, 8f), new Vector2(182f, 26f), ColBorderIdle);
+                int capturedStage = i;
+                card.PaveBtn = CreateButton("PaveBtn", card.PaveBorder.transform,
+                    Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(-2f, -2f), "", 12, ColBtnDisabled,
+                    () => OnPaveStageClicked(capturedStage), out card.PaveBtnText, out card.PaveBg);
+                card.PaveBtnText.fontStyle = FontStyle.Normal;
 
                 _stageCards[i] = card;
             }
@@ -759,8 +809,95 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
             if (_facilityTiles[7] != null) _facilityTiles[7].Name.text = ItemName(ProtoID.I天枢座, "FacTianshu");
         }
 
+        private static void ClearPendingConfirm()
+        {
+            _pendingConfirmStage = -1;
+            _pendingConfirmExpireTime = 0f;
+        }
+
+        private static void SetFeedback(string message, Color color, float durationSec = 6f)
+        {
+            _feedbackMessage = message;
+            _feedbackColor = color;
+            _feedbackExpireTime = Time.unscaledTime + durationSec;
+            UpdateFooterText();
+        }
+
+        private static void UpdateFooterText()
+        {
+            if (_footerHintText == null) return;
+            if (!string.IsNullOrEmpty(_feedbackMessage) && Time.unscaledTime < _feedbackExpireTime)
+            {
+                _footerHintText.text = _feedbackMessage;
+                _footerHintText.color = _feedbackColor;
+            }
+            else
+            {
+                _feedbackMessage = null;
+                _footerHintText.text = T("FooterHint");
+                _footerHintText.color = ColTextMuted;
+            }
+        }
+
+        private static void OnPaveStageClicked(int stageIndex)
+        {
+            if (_lastPlanetSnap == null || _lastRingSnap == null) return;
+
+            TrackPavePlan plan = OrbitalTrackAutoPaver.EvaluateStage(_lastPlanetSnap, _lastRingSnap, stageIndex);
+            if (plan.Status != TrackPaveStatus.Ready)
+            {
+                ClearPendingConfirm();
+                RefreshPanel(true);
+                return;
+            }
+
+            float now = Time.unscaledTime;
+            bool isConfirmed = _pendingConfirmStage == stageIndex
+                && _pendingConfirmPlanetId == plan.PlanetId
+                && _pendingConfirmRingIndex == plan.RingIndex
+                && now < _pendingConfirmExpireTime;
+
+            if (!isConfirmed)
+            {
+                _pendingConfirmStage = stageIndex;
+                _pendingConfirmPlanetId = plan.PlanetId;
+                _pendingConfirmRingIndex = plan.RingIndex;
+                _pendingConfirmExpireTime = now + 4.5f;
+
+                string itemName = ItemName(plan.TrackItemId, "FacElevator");
+                string prompt = plan.IsSandboxFree
+                    ? string.Format(T("PaveConfirmHintFreeFmt"), itemName, plan.TotalSlots - plan.ExistingBuiltCount)
+                    : string.Format(T("PaveConfirmHintFmt"), itemName, plan.RequiredItemCount);
+                SetFeedback(prompt, ColGold, 4.5f);
+                RefreshPanel(true);
+                return;
+            }
+
+            ClearPendingConfirm();
+            TrackPaveResult result = OrbitalTrackAutoPaver.ExecuteStagePave(_lastPlanetSnap, _lastRingSnap, stageIndex);
+            string msg = result.MessageArgs != null && result.MessageArgs.Length > 0
+                ? string.Format(T(result.MessageKey), result.MessageArgs)
+                : T(result.MessageKey);
+            SetFeedback(msg, result.Success ? ColEmerald : ColCrimson, 6.5f);
+
+            if (result.Success)
+            {
+                try
+                {
+                    VFAudio.Create("ui-click-1", null, Vector3.zero, true);
+                }
+                catch
+                {
+                    // Ignore audio lookup failure
+                }
+            }
+
+            RefreshPanel(true);
+        }
+
         private static void SelectLocalPlanet()
         {
+            ClearPendingConfirm();
             if (GameMain.localPlanet != null)
             {
                 _selectedPlanetId = GameMain.localPlanet.id;
@@ -771,6 +908,7 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
 
         private static void CyclePlanet(int delta)
         {
+            ClearPendingConfirm();
             List<PlanetData> planets = OrbitalRingOverviewData.GetInspectablePlanets();
             if (planets.Count == 0) return;
 
@@ -785,6 +923,7 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
 
         private static void SelectRing(int ringIndex)
         {
+            ClearPendingConfirm();
             _selectedRingIndex = ringIndex;
             RefreshPanel(true);
         }
@@ -915,15 +1054,26 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
             }
 
             OrbitalRingBandSnapshot activeRing = snap.Rings.Count > 0 ? snap.Rings[_selectedRingIndex] : null;
+            _lastPlanetSnap = snap;
+            _lastRingSnap = activeRing;
+            if (_pendingConfirmStage >= 0 && Time.unscaledTime >= _pendingConfirmExpireTime)
+            {
+                ClearPendingConfirm();
+            }
+
             RenderHeader(snap, activeRing);
             RenderRadar(snap, activeRing);
             RenderStageCards(snap, activeRing);
             RenderGlobalSystems(snap);
             RenderManifest(snap, activeRing);
+            UpdateFooterText();
         }
 
         private static void RenderEmptyState()
         {
+            _lastPlanetSnap = null;
+            _lastRingSnap = null;
+            ClearPendingConfirm();
             _canOpenStorageNow = false;
             if (_openStorageBtn != null) _openStorageBtn.interactable = false;
             if (_openStorageBtnBg != null) _openStorageBtnBg.color = ColBtnDisabled;
@@ -1089,6 +1239,7 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
                 for (int i = 0; i < 4; i++)
                 {
                     UpdateStageCard(i, 0f, false, false, T("StatusNA"), T("GasNAProgress"), ColBorderIdle);
+                    UpdateStagePaveButton(i, snap, null, ColBorderIdle);
                 }
                 for (int i = 0; i < 3; i++)
                 {
@@ -1105,6 +1256,7 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
             string s1Status = s1Done ? T("StatusComplete") : (s1Act ? string.Format(T("StatusBuildingFmt"), s1Pct * 100f) : T("StatusIdle"));
             string s1Prog = string.Format(T("Stage1ProgFmt"), ring.InsideConnDeg, ring.OutsideConnDeg);
             UpdateStageCard(0, s1Pct, s1Done, s1Act, s1Status, s1Prog, ColCyan);
+            UpdateStagePaveButton(0, snap, ring, ColCyan);
 
             // Stage II: Dual connection rings complete (2x slots)
             float s2Pct = ring.IsAllFull ? 1f : Math.Min(1f, (ring.InsideConnDeg + ring.OutsideConnDeg) / 720f);
@@ -1113,6 +1265,7 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
             string s2Status = s2Done ? T("StatusDualUnlocked") : (s2Act ? string.Format(T("StatusBuildingFmt"), s2Pct * 100f) : T("StatusIdle"));
             string s2Prog = string.Format(T("Stage2ProgFmt"), s2Done ? ring.Capacity : ring.ElevatorAnchorCount, ring.Capacity);
             UpdateStageCard(1, s2Pct, s2Done, s2Act, s2Status, s2Prog, ColAzure);
+            UpdateStagePaveButton(1, snap, ring, ColAzure);
 
             // Stage III: Power Grid Loop (global wireless power)
             float s3Pct = ring.IsLowOutsideComplete ? 1f : Math.Min(1f, ring.PowerGridDeg / 360f);
@@ -1125,6 +1278,7 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
                     : (s3Act ? string.Format(T("StatusBuildingFmt"), s3Pct * 100f) : T("StatusIdle")));
             string s3Prog = string.Format(T("DegProgFmt"), ring.PowerGridDeg, s3Pct * 100f);
             UpdateStageCard(2, s3Pct, s3Done, s3Act, s3Status, s3Prog, ColGold);
+            UpdateStagePaveButton(2, snap, ring, ColGold);
 
             // Stage IV: Particle Accelerator Orbit + Orbital Collider Control Station
             float s4Pct = ring.IsLowInsideComplete ? 1f : Math.Min(1f, ring.ColliderDeg / 360f);
@@ -1139,6 +1293,7 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
             else s4Status = T("StatusIdle");
             string s4Prog = string.Format(T("DegProgFmt"), ring.ColliderDeg, s4Pct * 100f);
             UpdateStageCard(3, s4Pct, s4Done, s4Act, s4Status, s4Prog, ColViolet);
+            UpdateStagePaveButton(3, snap, ring, ColViolet);
 
             // Connectors
             SetConnector(0, s1Done, s1Act, ColCyan);
@@ -1165,6 +1320,93 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
             fillRt.offsetMin = Vector2.zero;
             fillRt.offsetMax = Vector2.zero;
             card.BarFill.color = done ? accent : new Color(accent.r, accent.g, accent.b, 0.80f);
+        }
+
+        private static void UpdateStagePaveButton(int index, PlanetOrbitalOverviewSnapshot snap, OrbitalRingBandSnapshot ring, Color accent)
+        {
+            StageCardUI card = _stageCards[index];
+            if (card == null || card.PaveBtn == null) return;
+
+            TrackPavePlan plan = OrbitalTrackAutoPaver.EvaluateStage(snap, ring, index);
+            bool isPendingConfirm = plan.Status == TrackPaveStatus.Ready
+                && _pendingConfirmStage == index
+                && _pendingConfirmPlanetId == plan.PlanetId
+                && _pendingConfirmRingIndex == plan.RingIndex
+                && Time.unscaledTime < _pendingConfirmExpireTime;
+
+            switch (plan.Status)
+            {
+                case TrackPaveStatus.AlreadyComplete:
+                    card.PaveBtn.interactable = false;
+                    card.PaveBorder.color = new Color(ColEmerald.r, ColEmerald.g, ColEmerald.b, 0.55f);
+                    card.PaveBg.color = new Color(0.05f, 0.20f, 0.17f, 0.90f);
+                    card.PaveBtnText.text = T("PaveBtnDone");
+                    card.PaveBtnText.color = ColEmerald;
+                    break;
+                case TrackPaveStatus.Ready:
+                    card.PaveBtn.interactable = true;
+                    if (isPendingConfirm)
+                    {
+                        card.PaveBorder.color = ColGold;
+                        card.PaveBg.color = new Color(0.42f, 0.28f, 0.06f, 0.98f);
+                        card.PaveBtnText.text = plan.IsSandboxFree
+                            ? T("PaveBtnConfirmFree")
+                            : string.Format(T("PaveBtnConfirmFmt"), plan.RequiredItemCount);
+                        card.PaveBtnText.color = ColGold;
+                    }
+                    else
+                    {
+                        card.PaveBorder.color = accent;
+                        card.PaveBg.color = new Color(accent.r * 0.22f, accent.g * 0.22f, accent.b * 0.22f, 0.96f);
+                        card.PaveBtnText.text = plan.IsSandboxFree
+                            ? T("PaveBtnFree")
+                            : string.Format(T("PaveBtnFmt"), plan.RequiredItemCount);
+                        card.PaveBtnText.color = ColTextMain;
+                    }
+                    break;
+                case TrackPaveStatus.InsufficientItems:
+                    card.PaveBtn.interactable = false;
+                    card.PaveBorder.color = new Color(ColAmber.r, ColAmber.g, ColAmber.b, 0.55f);
+                    card.PaveBg.color = new Color(0.18f, 0.13f, 0.08f, 0.90f);
+                    card.PaveBtnText.text = string.Format(T("PaveBtnLackFmt"), plan.AvailableItemCount, plan.RequiredItemCount);
+                    card.PaveBtnText.color = ColAmber;
+                    break;
+                case TrackPaveStatus.NotLocalPlanet:
+                    card.PaveBtn.interactable = false;
+                    card.PaveBorder.color = ColBorderIdle;
+                    card.PaveBg.color = ColBtnDisabled;
+                    card.PaveBtnText.text = T("PaveBtnNeedLocal");
+                    card.PaveBtnText.color = ColTextMuted;
+                    break;
+                case TrackPaveStatus.GasGiant:
+                    card.PaveBtn.interactable = false;
+                    card.PaveBorder.color = ColBorderIdle;
+                    card.PaveBg.color = ColBtnDisabled;
+                    card.PaveBtnText.text = T("PaveBtnGasNA");
+                    card.PaveBtnText.color = ColTextMuted;
+                    break;
+                case TrackPaveStatus.MultiplayerUnsupported:
+                    card.PaveBtn.interactable = false;
+                    card.PaveBorder.color = ColBorderIdle;
+                    card.PaveBg.color = ColBtnDisabled;
+                    card.PaveBtnText.text = T("PaveBtnMPDisabled");
+                    card.PaveBtnText.color = ColTextMuted;
+                    break;
+                case TrackPaveStatus.ItemLocked:
+                    card.PaveBtn.interactable = false;
+                    card.PaveBorder.color = ColBorderIdle;
+                    card.PaveBg.color = ColBtnDisabled;
+                    card.PaveBtnText.text = T("PaveBtnLocked");
+                    card.PaveBtnText.color = ColTextMuted;
+                    break;
+                default:
+                    card.PaveBtn.interactable = false;
+                    card.PaveBorder.color = ColBorderIdle;
+                    card.PaveBg.color = ColBtnDisabled;
+                    card.PaveBtnText.text = T("StatusNA");
+                    card.PaveBtnText.color = ColTextMuted;
+                    break;
+            }
         }
 
         private static void SetConnector(int index, bool strong, bool dim, Color accent)
@@ -1605,6 +1847,7 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
         [HarmonyPatch(typeof(UITechTree), "_OnClose")]
         private static void UITechTree_OnClose_Postfix()
         {
+            ClearPendingConfirm();
             if (_panelRoot != null)
             {
                 _panelRoot.SetActive(false);

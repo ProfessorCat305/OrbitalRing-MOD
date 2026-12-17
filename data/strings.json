@@ -9441,10 +9441,146 @@
     },
     {
         "Name": "OrbitalRingTechTreeFooterHint",
-        "ZHCN": "建造提示：赤道 ±10 格（卫星 0°）建太空电梯与设施  ·  48 层拉轨道连接组件  ·  43 层拉星环电网环路与粒子加速轨道",
-        "ENUS": "Guide: Build Elevators & Facilities at ±10 lat (0° on moons)  ·  Height 48: Connection Rings  ·  Height 43: Power Grid & Accelerator",
-        "FRFR": "Guide : Ascenseurs à ±10 lat. (0° sur lune)  ·  Alt. 48 : Connexion  ·  Alt. 43 : Réseau & Accélérateur",
-        "DEDE": "Hinweis: Aufzüge bei ±10° Breite (Monde 0°)  ·  Höhe 48: Verbindungsring  ·  Höhe 43: Stromnetz & Beschleuniger",
-        "JAJP": "建造ガイド：赤道 ±10 マス（衛星 0°）にエレベーター＆施設  ·  高度48：接続環  ·  高度43：電力網＆加速軌道"
+        "ZHCN": "建造提示：赤道 ±10 格（卫星 0°）建太空电梯与设施  ·  可在上方卡片一键铺设闭合星环轨道（从背包/物流背包扣除材料，沙盒免费）",
+        "ENUS": "Guide: Build Elevators & Facilities at ±10 lat (0° on moons)  ·  Use stage cards to one-click pave closed tracks (uses inventory/delivery; free in sandbox)",
+        "FRFR": "Guide : Ascenseurs à ±10 lat. (0° sur lune)  ·  Pose rapide des anneaux depuis les cartes (inventaire/livraison ; gratuit en bac à sable)",
+        "DEDE": "Hinweis: Aufzüge bei ±10° Breite (Monde 0°)  ·  Ringe per Klick auf den Karten verlegen (Inventar/Lieferung; kostenlos im Sandbox-Modus)",
+        "JAJP": "建造ガイド：赤道 ±10 マス（衛星 0°）にエレベーター＆施設  ·  各カードからワンクリックで閉環軌道を敷設可能（所持品/物流から消費・サンドボックス無料）"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnDone",
+        "ZHCN": "✓ 轨道已成环",
+        "ENUS": "✓ Track Closed",
+        "FRFR": "✓ Anneau fermé",
+        "DEDE": "✓ Ring geschlossen",
+        "JAJP": "✓ 軌道閉環済"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnFmt",
+        "ZHCN": "一键铺设 (-{0})",
+        "ENUS": "Auto-Pave (-{0})",
+        "FRFR": "Pose auto (-{0})",
+        "DEDE": "Auto-Bau (-{0})",
+        "JAJP": "一括敷設 (-{0})"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnFree",
+        "ZHCN": "一键铺设 (沙盒免费)",
+        "ENUS": "Auto-Pave (Free)",
+        "FRFR": "Pose auto (Gratuit)",
+        "DEDE": "Auto-Bau (Gratis)",
+        "JAJP": "一括敷設 (無料)"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnConfirmFmt",
+        "ZHCN": "确认扣除 ×{0}?",
+        "ENUS": "Confirm -{0}?",
+        "FRFR": "Confirmer -{0} ?",
+        "DEDE": "Bestätigen -{0}?",
+        "JAJP": "消費 ×{0} 確認?"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnConfirmFree",
+        "ZHCN": "确认铺设 (免费)?",
+        "ENUS": "Confirm Free Pave?",
+        "FRFR": "Confirmer (Gratuit) ?",
+        "DEDE": "Kostenlos bauen?",
+        "JAJP": "無料敷設を確認?"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnLackFmt",
+        "ZHCN": "材料不足 ({0}/{1})",
+        "ENUS": "Need {0}/{1}",
+        "FRFR": "Manque {0}/{1}",
+        "DEDE": "Fehlt {0}/{1}",
+        "JAJP": "資材不足 ({0}/{1})"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnNeedLocal",
+        "ZHCN": "需抵达该星球",
+        "ENUS": "Travel to Planet",
+        "FRFR": "Aller sur planète",
+        "DEDE": "Planet besuchen",
+        "JAJP": "対象惑星へ移動"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnGasNA",
+        "ZHCN": "气态巨星不可铺设",
+        "ENUS": "Gas Giant N/A",
+        "FRFR": "Géante gazeuse",
+        "DEDE": "Gasriese k.A.",
+        "JAJP": "ガス巨星は不可"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnMPDisabled",
+        "ZHCN": "联机暂不支持",
+        "ENUS": "Singleplayer Only",
+        "FRFR": "Solo uniquement",
+        "DEDE": "Nur Einzelspieler",
+        "JAJP": "マルチ非対応"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveBtnLocked",
+        "ZHCN": "需解锁轨道科技",
+        "ENUS": "Tech Locked",
+        "FRFR": "Tech verrouillée",
+        "DEDE": "Tech gesperrt",
+        "JAJP": "技術未解放"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveConfirmHintFmt",
+        "ZHCN": "再次点击确认一键铺设：将从背包/物流背包扣除 {0} ×{1} 并自动铺设闭环",
+        "ENUS": "Click again to confirm auto-pave: consumes {0} ×{1} from inventory/delivery and closes the ring",
+        "FRFR": "Cliquez à nouveau pour confirmer : consomme {0} ×{1} (inventaire/livraison) et ferme l'anneau",
+        "DEDE": "Erneut klicken zum Bestätigen: verbraucht {0} ×{1} aus Inventar/Lieferung und schließt den Ring",
+        "JAJP": "もう一度クリックで確定：所持品/物流から {0} ×{1} を消費して自動閉環します"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveConfirmHintFreeFmt",
+        "ZHCN": "再次点击确认一键铺设（沙盒免费）：将自动铺设 {0} ×{1} 并闭合成环",
+        "ENUS": "Click again to confirm free sandbox auto-pave: builds {0} ×{1} and closes the ring",
+        "FRFR": "Cliquez à nouveau pour confirmer (bac à sable) : pose {0} ×{1} et ferme l'anneau",
+        "DEDE": "Erneut klicken zum Bestätigen (Sandbox): baut {0} ×{1} und schließt den Ring",
+        "JAJP": "もう一度クリックで確定（サンドボックス無料）：{0} ×{1} を敷設して閉環します"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveSuccess",
+        "ZHCN": "✓ 一键铺设完成：新建 {0} 节轨道，消耗 {1} ×{2}",
+        "ENUS": "✓ Auto-pave complete: built {0} track segments, consumed {1} ×{2}",
+        "FRFR": "✓ Pose terminée : {0} segments construits, {1} ×{2} consommés",
+        "DEDE": "✓ Auto-Bau abgeschlossen: {0} Segmente gebaut, {1} ×{2} verbraucht",
+        "JAJP": "✓ 一括敷設完了：{0} 節の軌道を建設、{1} ×{2} を消費しました"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveSuccessFree",
+        "ZHCN": "✓ 一键铺设完成（沙盒免费）：新建 {0} 节轨道并自动合环",
+        "ENUS": "✓ Auto-pave complete (Sandbox Free): built {0} track segments and closed the ring",
+        "FRFR": "✓ Pose terminée (Gratuit) : {0} segments construits et anneau fermé",
+        "DEDE": "✓ Auto-Bau abgeschlossen (Sandbox): {0} Segmente gebaut und Ring geschlossen",
+        "JAJP": "✓ 一括敷設完了（サンドボックス無料）：{0} 節の軌道を建設し閉環しました"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveErrUnavailable",
+        "ZHCN": "当前阶段暂不可一键铺设",
+        "ENUS": "Auto-pave is unavailable for this stage",
+        "FRFR": "Pose automatique indisponible pour cette étape",
+        "DEDE": "Auto-Bau ist für diese Stufe nicht verfügbar",
+        "JAJP": "この段階では一括敷設できません"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveErrNotLocal",
+        "ZHCN": "请先抵达目标星球后再执行一键铺设",
+        "ENUS": "Travel to the target planet before auto-paving",
+        "FRFR": "Rendez-vous sur la planète cible avant de poser l'anneau",
+        "DEDE": "Reise zuerst zum Zielplaneten, bevor du den Ring baust",
+        "JAJP": "対象惑星へ移動してから一括敷設を実行してください"
+    },
+    {
+        "Name": "OrbitalRingTechTreePaveErrInsufficient",
+        "ZHCN": "材料不足：背包与物流背包仅有 {0}，需要 {1}",
+        "ENUS": "Insufficient items: {0} available in inventory/delivery, {1} required",
+        "FRFR": "Matériaux insuffisants : {0} disponibles (inventaire/livraison), {1} requis",
+        "DEDE": "Unzureichende Materialien: {0} im Inventar/Lieferung, {1} benötigt",
+        "JAJP": "資材不足：所持品・物流に {0} 個（必要数 {1} 個）"
     }
 ]
