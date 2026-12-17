@@ -54,6 +54,9 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
         private static Button _tabButton;
         private static Text _tabButtonText;
         private static Image _tabButtonBar;
+        private static bool _sandboxBtnShifted;
+        private static Vector2 _sandboxBtnOrigPos;
+        private static int _lastRadarSignature = int.MinValue;
 
         private static GameObject _panelRoot;
         private static Font _titleFont;
@@ -212,6 +215,14 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
 
         private static void CleanupUI()
         {
+            if (_boundTree != null && _sandboxBtnShifted && _boundTree.sandbox1KeyUnlockButton != null)
+            {
+                RectTransform sRt = _boundTree.sandbox1KeyUnlockButton.GetComponent<RectTransform>();
+                if (sRt != null) sRt.anchoredPosition = _sandboxBtnOrigPos;
+            }
+            _sandboxBtnShifted = false;
+            _lastRadarSignature = int.MinValue;
+
             if (_tabButton != null)
             {
                 UnityEngine.Object.Destroy(_tabButton.gameObject);
@@ -272,6 +283,18 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
                     delta = new Vector2(160f, 0f);
                 }
                 rt2.anchoredPosition = rt1.anchoredPosition + delta;
+
+                // Shift sandbox "1-Key Unlock" button to the right of our tab so they never overlap in sandbox mode
+                if (tree.sandbox1KeyUnlockButton != null)
+                {
+                    RectTransform sRt = tree.sandbox1KeyUnlockButton.GetComponent<RectTransform>();
+                    if (sRt != null && !_sandboxBtnShifted)
+                    {
+                        _sandboxBtnOrigPos = sRt.anchoredPosition;
+                        sRt.anchoredPosition = _sandboxBtnOrigPos + delta;
+                        _sandboxBtnShifted = true;
+                    }
+                }
             }
 
             _tabButtonText = clone.GetComponentInChildren<Text>(true);
@@ -379,6 +402,30 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
             CreateImage("CornerBR_V", parent, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(thickness, length), color);
         }
 
+        private static RectTransform CreateStretchRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax,
+            Vector2 offsetMin, Vector2 offsetMax)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+            return rt;
+        }
+
+        private static Image CreateStretchImage(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax,
+            Vector2 offsetMin, Vector2 offsetMax, Color color, bool raycast = false)
+        {
+            RectTransform rt = CreateStretchRect(name, parent, anchorMin, anchorMax, offsetMin, offsetMax);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.color = color;
+            img.raycastTarget = raycast;
+            return img;
+        }
+
         private static void CreateOrbitalRingPanel(UITechTree tree)
         {
             Transform parent = tree.graphGroup0.parent;
@@ -403,169 +450,184 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
             rootBg.color = ColBackdrop;
             rootBg.raycastTarget = false;
 
-            // Main holographic console frame (1360 x 760)
-            Image outerBorder = CreateImage("ConsoleBorder", _panelRoot.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, -20f), new Vector2(1364f, 764f), new Color(0.18f, 0.56f, 0.78f, 0.55f));
-            Image frameBg = CreateImage("ConsoleFrame", outerBorder.transform,
-                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(-4f, -4f), ColFrameBg);
-            AddCornerBrackets(outerBorder.transform, ColCyan, 24f, 3f);
+            // Responsive full-screen holographic console frame (clears top tabs & bottom ESC bar)
+            Image outerBorder = CreateStretchImage("ConsoleBorder", _panelRoot.transform,
+                Vector2.zero, Vector2.one,
+                new Vector2(24f, 46f), new Vector2(-24f, -72f),
+                new Color(0.18f, 0.56f, 0.78f, 0.62f));
+            Image frameBg = CreateStretchImage("ConsoleFrame", outerBorder.transform,
+                Vector2.zero, Vector2.one,
+                new Vector2(2f, 2f), new Vector2(-2f, -2f),
+                ColFrameBg);
+            AddCornerBrackets(outerBorder.transform, ColCyan, 28f, 3f);
 
-            RectTransform content = CreateRect("Content", frameBg.transform,
-                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(-20f, -20f));
+            RectTransform content = CreateStretchRect("Content", frameBg.transform,
+                Vector2.zero, Vector2.one,
+                new Vector2(16f, 14f), new Vector2(-16f, -14f));
 
             BuildHeaderBar(content);
-            BuildRadarPanel(content);
-            BuildRightWorkspace(content);
+
+            RectTransform bodyArea = CreateStretchRect("BodyArea", content,
+                Vector2.zero, Vector2.one,
+                new Vector2(0f, 0f), new Vector2(0f, -126f));
+
+            BuildRadarPanel(bodyArea);
+            BuildRightWorkspace(bodyArea);
 
             _panelRoot.SetActive(false);
         }
 
         private static void BuildHeaderBar(Transform content)
         {
-            Image headerBg = CreateImage("HeaderBar", content,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                Vector2.zero, new Vector2(1340f, 108f), ColPanelBg);
+            Image headerBg = CreateStretchImage("HeaderBar", content,
+                new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(0f, -114f), Vector2.zero, ColPanelBg);
             CreateImage("HeaderTopAccent", headerBg.transform,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                 Vector2.zero, new Vector2(0f, 3f), ColCyan);
-            CreateImage("HeaderDivider", headerBg.transform,
-                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 40f), new Vector2(-32f, 1f), new Color(0.24f, 0.52f, 0.68f, 0.35f));
+            CreateStretchImage("HeaderDivider", headerBg.transform,
+                new Vector2(0f, 0f), new Vector2(1f, 0f),
+                new Vector2(18f, 44f), new Vector2(-18f, 45f),
+                new Color(0.24f, 0.52f, 0.68f, 0.38f));
 
             _consoleTitleText = CreateText("ConsoleTitle", headerBg.transform,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(20f, -10f), new Vector2(680f, 32f), "", 22, TextAnchor.MiddleLeft, ColCyan, FontStyle.Normal, true);
+                new Vector2(22f, -10f), new Vector2(780f, 34f), "", 26, TextAnchor.MiddleLeft, ColCyan, FontStyle.Normal, true);
 
             _galaxyTelemetryText = CreateText("GalaxyTelemetry", headerBg.transform,
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(20f, -42f), new Vector2(820f, 22f), "", 14, TextAnchor.MiddleLeft, ColTextSub);
+                new Vector2(22f, -44f), new Vector2(960f, 22f), "", 15, TextAnchor.MiddleLeft, ColTextSub);
 
             // Right-top status badge & shared storage shortcut
             _ringBadgeBorder = CreateImage("RingBadgeBorder", headerBg.transform,
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-206f, -16f), new Vector2(256f, 34f), ColBorderIdle);
+                new Vector2(-224f, -16f), new Vector2(276f, 38f), ColBorderIdle);
             _ringBadgeBg = CreateImage("RingBadgeBg", _ringBadgeBorder.transform,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(-3f, -3f), ColCardIdle);
             _ringBadgeText = CreateText("RingBadgeText", _ringBadgeBg.transform,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero, "", 14, TextAnchor.MiddleCenter, ColTextMain, FontStyle.Bold);
+                Vector2.zero, Vector2.zero, "", 15, TextAnchor.MiddleCenter, ColTextMain, FontStyle.Bold);
 
             _openStorageBtn = CreateButton("OpenStorageBtn", headerBg.transform,
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-18f, -16f), new Vector2(176f, 34f), "", 14, ColBtnActive,
+                new Vector2(-18f, -16f), new Vector2(194f, 38f), "", 15, ColBtnActive,
                 OnOpenSharedStorageClicked, out _openStorageBtnText, out _openStorageBtnBg);
 
             // Bottom selector row
             Image dummyBg;
             CreateButton("PrevPlanetBtn", headerBg.transform,
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0.5f),
-                new Vector2(18f, 20f), new Vector2(96f, 28f), "", 13, ColBtnNormal,
+                new Vector2(18f, 22f), new Vector2(104f, 30f), "", 14, ColBtnNormal,
                 () => CyclePlanet(-1), out _prevPlanetBtnText, out dummyBg);
 
             _planetNameText = CreateText("PlanetName", headerBg.transform,
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0.5f),
-                new Vector2(122f, 20f), new Vector2(310f, 28f), "", 16, TextAnchor.MiddleCenter, ColTextMain, FontStyle.Bold);
+                new Vector2(130f, 22f), new Vector2(340f, 30f), "", 17, TextAnchor.MiddleCenter, ColTextMain, FontStyle.Bold);
 
             CreateButton("NextPlanetBtn", headerBg.transform,
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0.5f),
-                new Vector2(440f, 20f), new Vector2(96f, 28f), "", 13, ColBtnNormal,
+                new Vector2(478f, 22f), new Vector2(104f, 30f), "", 14, ColBtnNormal,
                 () => CyclePlanet(1), out _nextPlanetBtnText, out dummyBg);
 
             CreateButton("LocalPlanetBtn", headerBg.transform,
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0.5f),
-                new Vector2(544f, 20f), new Vector2(98f, 28f), "", 13, new Color(0.10f, 0.30f, 0.42f, 0.95f),
+                new Vector2(590f, 22f), new Vector2(104f, 30f), "", 14, new Color(0.10f, 0.30f, 0.42f, 0.95f),
                 SelectLocalPlanet, out _localPlanetBtnText, out dummyBg);
 
             _northRingBtn = CreateButton("NorthRingBtn", headerBg.transform,
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0.5f),
-                new Vector2(666f, 20f), new Vector2(150f, 28f), "", 13, ColBtnActive,
+                new Vector2(714f, 22f), new Vector2(164f, 30f), "", 14, ColBtnActive,
                 () => SelectRing(0), out _northRingBtnText, out _northRingBtnBg);
 
             _southRingBtn = CreateButton("SouthRingBtn", headerBg.transform,
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0.5f),
-                new Vector2(824f, 20f), new Vector2(150f, 28f), "", 13, ColBtnNormal,
+                new Vector2(886f, 22f), new Vector2(164f, 30f), "", 14, ColBtnNormal,
                 () => SelectRing(1), out _southRingBtnText, out _southRingBtnBg);
 
             _slotSummaryText = CreateText("SlotSummary", headerBg.transform,
                 new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0.5f),
-                new Vector2(-18f, 20f), new Vector2(340f, 28f), "", 14, TextAnchor.MiddleRight, ColCyan, FontStyle.Bold);
+                new Vector2(-20f, 22f), new Vector2(460f, 30f), "", 15, TextAnchor.MiddleRight, ColCyan, FontStyle.Bold);
         }
 
-        private static void BuildRadarPanel(Transform content)
+        private static void BuildRadarPanel(Transform bodyArea)
         {
-            Image panelBorder = CreateImage("RadarPanelBorder", content,
-                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-                Vector2.zero, new Vector2(452f, 620f), new Color(0.20f, 0.48f, 0.66f, 0.55f));
-            Image panelBg = CreateImage("RadarPanelBg", panelBorder.transform,
-                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(-3f, -3f), ColPanelBg);
+            Image panelBorder = CreateStretchImage("RadarPanelBorder", bodyArea,
+                new Vector2(0f, 0f), new Vector2(0.335f, 1f),
+                Vector2.zero, new Vector2(-12f, 0f), new Color(0.20f, 0.48f, 0.66f, 0.55f));
+            Image panelBg = CreateStretchImage("RadarPanelBg", panelBorder.transform,
+                Vector2.zero, Vector2.one,
+                new Vector2(2f, 2f), new Vector2(-2f, -2f), ColPanelBg);
             CreateImage("RadarTopAccent", panelBg.transform,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                 Vector2.zero, new Vector2(0f, 2f), ColCyan);
-            AddCornerBrackets(panelBg.transform, new Color(0.22f, 0.83f, 1f, 0.65f), 12f, 2f);
+            AddCornerBrackets(panelBg.transform, new Color(0.22f, 0.83f, 1f, 0.65f), 14f, 2f);
 
             _radarHeaderText = CreateText("RadarTitle", panelBg.transform,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -12f), new Vector2(-30f, 26f), "", 17, TextAnchor.MiddleLeft, ColCyan, FontStyle.Bold);
+                new Vector2(0f, -14f), new Vector2(-32f, 28f), "", 19, TextAnchor.MiddleLeft, ColCyan, FontStyle.Bold);
 
             _radarSubText = CreateText("RadarSub", panelBg.transform,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -38f), new Vector2(-30f, 22f), "", 13, TextAnchor.MiddleLeft, ColTextSub);
+                new Vector2(0f, -44f), new Vector2(-32f, 22f), "", 14, TextAnchor.MiddleLeft, ColTextSub);
 
-            const int texSize = 340;
+            const int texSize = 440;
             _radarTexture = new Texture2D(texSize, texSize, TextureFormat.ARGB32, false);
             _radarTexture.filterMode = FilterMode.Bilinear;
             _radarTexture.wrapMode = TextureWrapMode.Clamp;
             _radarPixels = new Color[texSize * texSize];
 
-            RectTransform radarRt = CreateRect("RadarImage", panelBg.transform,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 38f), new Vector2(348f, 348f));
+            // Aspect-locked viewport keeps radar circular and fills available space at any resolution
+            RectTransform radarViewport = CreateStretchRect("RadarViewport", panelBg.transform,
+                Vector2.zero, Vector2.one,
+                new Vector2(22f, 174f), new Vector2(-22f, -74f));
+            RectTransform radarRt = CreateStretchRect("RadarImage", radarViewport,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var arf = radarRt.gameObject.AddComponent<AspectRatioFitter>();
+            arf.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            arf.aspectRatio = 1f;
+
             _radarRawImage = radarRt.gameObject.AddComponent<RawImage>();
             _radarRawImage.texture = _radarTexture;
             _radarRawImage.raycastTarget = false;
 
             _radarLegendTracksText = CreateText("LegendTracks", panelBg.transform,
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 134f), new Vector2(422f, 24f), "", 12, TextAnchor.MiddleCenter, ColTextSub);
+                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 142f), new Vector2(-24f, 24f), "", 13, TextAnchor.MiddleCenter, ColTextSub);
 
             _radarLegendSlotsText = CreateText("LegendSlots", panelBg.transform,
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 108f), new Vector2(422f, 24f), "", 12, TextAnchor.MiddleCenter, ColTextSub);
+                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 116f), new Vector2(-24f, 24f), "", 13, TextAnchor.MiddleCenter, ColTextSub);
 
             // Shared Storage inset card
-            Image storageBorder = CreateImage("StorageBoxBorder", panelBg.transform,
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 16f), new Vector2(418f, 78f), new Color(0.20f, 0.44f, 0.60f, 0.55f));
-            Image storageBg = CreateImage("StorageBoxBg", storageBorder.transform,
-                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(-2f, -2f), new Color(0.04f, 0.08f, 0.14f, 0.96f));
+            Image storageBorder = CreateStretchImage("StorageBoxBorder", panelBg.transform,
+                new Vector2(0f, 0f), new Vector2(1f, 0f),
+                new Vector2(16f, 14f), new Vector2(-16f, 102f), new Color(0.20f, 0.44f, 0.60f, 0.55f));
+            Image storageBg = CreateStretchImage("StorageBoxBg", storageBorder.transform,
+                Vector2.zero, Vector2.one,
+                new Vector2(1f, 1f), new Vector2(-1f, -1f), new Color(0.04f, 0.08f, 0.14f, 0.96f));
 
             _storageBoxTitleText = CreateText("StorageTitle", storageBg.transform,
-                new Vector2(0f, 1f), new Vector2(0.55f, 1f), new Vector2(0f, 1f),
-                new Vector2(14f, -10f), new Vector2(-14f, 22f), "", 14, TextAnchor.MiddleLeft, ColCyan, FontStyle.Bold);
+                new Vector2(0f, 1f), new Vector2(0.58f, 1f), new Vector2(0f, 1f),
+                new Vector2(16f, -12f), new Vector2(-16f, 24f), "", 15, TextAnchor.MiddleLeft, ColCyan, FontStyle.Bold);
             _storageBoxStatusText = CreateText("StorageStatus", storageBg.transform,
-                new Vector2(0.55f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-14f, -10f), new Vector2(-14f, 22f), "", 13, TextAnchor.MiddleRight, ColEmerald, FontStyle.Bold);
+                new Vector2(0.58f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-16f, -12f), new Vector2(-16f, 24f), "", 14, TextAnchor.MiddleRight, ColEmerald, FontStyle.Bold);
             _storageBoxBodyText = CreateText("StorageBody", storageBg.transform,
                 new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 12f), new Vector2(-28f, 34f), "", 13, TextAnchor.MiddleLeft, ColTextMain);
+                new Vector2(0f, 12f), new Vector2(-32f, 38f), "", 13, TextAnchor.MiddleLeft, ColTextMain);
         }
 
-        private static void BuildRightWorkspace(Transform content)
+        private static void BuildRightWorkspace(Transform bodyArea)
         {
-            RectTransform rightRoot = CreateRect("RightWorkspace", content,
-                new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                Vector2.zero, new Vector2(874f, 620f));
+            RectTransform rightRoot = CreateStretchRect("RightWorkspace", bodyArea,
+                new Vector2(0.335f, 0f), new Vector2(1f, 1f),
+                Vector2.zero, Vector2.zero);
 
-            // Row 1: 4 Megastructure Stage Cards (y = top, height 238)
-            RectTransform stageRow = CreateRect("StageRow", rightRoot,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                Vector2.zero, new Vector2(874f, 238f));
+            // Row 1: 4 Megastructure Stage Cards (top 44.5% of height)
+            RectTransform stageRow = CreateStretchRect("StageRow", rightRoot,
+                new Vector2(0f, 0.555f), new Vector2(1f, 1f),
+                new Vector2(0f, 6f), Vector2.zero);
 
             int[] stageIcons = new[]
             {
@@ -575,88 +637,103 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
                 ProtoID.I星环对撞机,
             };
             Color[] stageAccents = new[] { ColCyan, ColAzure, ColGold, ColViolet };
-            float[] cardX = new[] { -335f, -112f, 112f, 335f };
+            float[] cardXMin = new[] { 0.000f, 0.254f, 0.508f, 0.762f };
+            float[] cardXMax = new[] { 0.238f, 0.492f, 0.746f, 1.000f };
 
             for (int i = 0; i < 4; i++)
             {
                 var card = new StageCardUI();
-                card.Border = CreateImage("StageBorder_" + i, stageRow,
-                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(cardX[i], 0f), new Vector2(204f, 238f), ColBorderIdle);
-                card.Bg = CreateImage("StageBg_" + i, card.Border.transform,
-                    Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(-3f, -3f), ColCardIdle);
+                card.Border = CreateStretchImage("StageBorder_" + i, stageRow,
+                    new Vector2(cardXMin[i], 0f), new Vector2(cardXMax[i], 1f),
+                    Vector2.zero, Vector2.zero, ColBorderIdle);
+                card.Bg = CreateStretchImage("StageBg_" + i, card.Border.transform,
+                    Vector2.zero, Vector2.one,
+                    new Vector2(2f, 2f), new Vector2(-2f, -2f), ColCardIdle);
                 card.TopAccent = CreateImage("StageTopAccent_" + i, card.Bg.transform,
                     new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                     Vector2.zero, new Vector2(0f, 3f), stageAccents[i]);
 
                 Image iconFrame = CreateImage("IconBg", card.Bg.transform,
                     new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(10f, -12f), new Vector2(44f, 44f), new Color(0.03f, 0.07f, 0.12f, 0.96f));
+                    new Vector2(14f, -14f), new Vector2(52f, 52f), new Color(0.03f, 0.07f, 0.12f, 0.96f));
                 card.Icon = CreateImage("Icon", iconFrame.transform,
                     Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(-4f, -4f), Color.white);
+                    Vector2.zero, new Vector2(-6f, -6f), Color.white);
                 Sprite sp = ItemSprite(stageIcons[i]);
                 if (sp != null) card.Icon.sprite = sp;
                 else card.Icon.color = stageAccents[i];
 
                 card.Title = CreateText("Title", card.Bg.transform,
                     new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                    new Vector2(60f, -10f), new Vector2(-68f, 24f), "", 14, TextAnchor.MiddleLeft, stageAccents[i], FontStyle.Bold);
+                    new Vector2(74f, -14f), new Vector2(-84f, 28f), "", 16, TextAnchor.MiddleLeft, stageAccents[i], FontStyle.Bold);
                 card.Status = CreateText("Status", card.Bg.transform,
                     new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                    new Vector2(60f, -34f), new Vector2(-68f, 20f), "", 12, TextAnchor.MiddleLeft, ColTextSub, FontStyle.Normal);
+                    new Vector2(74f, -44f), new Vector2(-84f, 22f), "", 13, TextAnchor.MiddleLeft, ColTextSub, FontStyle.Normal);
 
-                card.Desc = CreateText("Desc", card.Bg.transform,
-                    new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                    new Vector2(10f, -60f), new Vector2(-20f, 84f), "", 12, TextAnchor.UpperLeft, ColTextSub);
-                card.Desc.lineSpacing = 1.08f;
+                RectTransform descRt = CreateStretchRect("Desc", card.Bg.transform,
+                    Vector2.zero, Vector2.one,
+                    new Vector2(14f, 100f), new Vector2(-14f, -78f));
+                card.Desc = descRt.gameObject.AddComponent<Text>();
+                card.Desc.font = _bodyFont;
+                card.Desc.fontSize = 14;
+                card.Desc.alignment = TextAnchor.UpperLeft;
+                card.Desc.color = ColTextSub;
+                card.Desc.fontStyle = FontStyle.Normal;
+                card.Desc.supportRichText = true;
+                card.Desc.horizontalOverflow = HorizontalWrapMode.Wrap;
+                card.Desc.verticalOverflow = VerticalWrapMode.Overflow;
+                card.Desc.raycastTarget = false;
+                card.Desc.lineSpacing = 1.22f;
 
-                Image barBg = CreateImage("BarBg", card.Bg.transform,
-                    new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                    new Vector2(0f, 58f), new Vector2(-20f, 10f), new Color(0.03f, 0.06f, 0.10f, 1f));
+                Image barBg = CreateStretchImage("BarBg", card.Bg.transform,
+                    new Vector2(0f, 0f), new Vector2(1f, 0f),
+                    new Vector2(14f, 78f), new Vector2(-14f, 90f), new Color(0.03f, 0.06f, 0.10f, 1f));
                 card.BarFill = CreateImage("BarFill", barBg.transform,
                     new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
                     Vector2.zero, Vector2.zero, stageAccents[i]);
                 card.Progress = CreateText("Progress", card.Bg.transform,
                     new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                    new Vector2(0f, 37f), new Vector2(-16f, 18f), "", 11, TextAnchor.MiddleCenter, ColTextMain, FontStyle.Normal);
+                    new Vector2(0f, 50f), new Vector2(-20f, 22f), "", 13, TextAnchor.MiddleCenter, ColTextMain, FontStyle.Normal);
 
-                card.PaveBorder = CreateImage("PaveBorder", card.Bg.transform,
-                    new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                    new Vector2(0f, 8f), new Vector2(182f, 26f), ColBorderIdle);
+                card.PaveBorder = CreateStretchImage("PaveBorder", card.Bg.transform,
+                    new Vector2(0f, 0f), new Vector2(1f, 0f),
+                    new Vector2(14f, 12f), new Vector2(-14f, 46f), ColBorderIdle);
                 int capturedStage = i;
                 card.PaveBtn = CreateButton("PaveBtn", card.PaveBorder.transform,
                     Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(-2f, -2f), "", 12, ColBtnDisabled,
+                    Vector2.zero, new Vector2(-2f, -2f), "", 14, ColBtnDisabled,
                     () => OnPaveStageClicked(capturedStage), out card.PaveBtnText, out card.PaveBg);
                 card.PaveBtnText.fontStyle = FontStyle.Normal;
 
                 _stageCards[i] = card;
             }
 
-            float[] arrowX = new[] { -223.5f, 0f, 223.5f };
+            float[] arrowXAnchor = new[] { 0.246f, 0.500f, 0.754f };
             for (int i = 0; i < 3; i++)
             {
                 _stageConnectors[i] = CreateImage("Connector_" + i, stageRow,
-                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(arrowX[i], 0f), new Vector2(16f, 4f), ColBorderIdle);
+                    new Vector2(arrowXAnchor[i], 0.5f), new Vector2(arrowXAnchor[i], 0.5f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(18f, 4f), ColBorderIdle);
                 _stageConnectorHeads[i] = CreateText("ArrowHead_" + i, _stageConnectors[i].transform,
                     new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                    new Vector2(2f, 1f), new Vector2(22f, 24f), "▶", 15, TextAnchor.MiddleCenter, ColTextMuted, FontStyle.Bold);
+                    new Vector2(2f, 1f), new Vector2(24f, 26f), "▶", 16, TextAnchor.MiddleCenter, ColTextMuted, FontStyle.Bold);
             }
 
-            // Row 2: Global Orbital Systems (Tianshu Throne & Star-level megastructures, height 174)
-            Image globalBorder = CreateImage("GlobalSystemsBorder", rightRoot,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -250f), new Vector2(874f, 174f), new Color(0.20f, 0.44f, 0.62f, 0.50f));
-            Image globalBg = CreateImage("GlobalSystemsBg", globalBorder.transform,
-                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(-3f, -3f), ColPanelBg);
+            // Row 2: Global Orbital Systems (Tianshu Throne & Star-level megastructures, middle 27.5%)
+            Image globalBorder = CreateStretchImage("GlobalSystemsBorder", rightRoot,
+                new Vector2(0f, 0.280f), new Vector2(1f, 0.555f),
+                new Vector2(0f, 6f), new Vector2(0f, -6f), new Color(0.20f, 0.44f, 0.62f, 0.50f));
+            Image globalBg = CreateStretchImage("GlobalSystemsBg", globalBorder.transform,
+                Vector2.zero, Vector2.one,
+                new Vector2(2f, 2f), new Vector2(-2f, -2f), ColPanelBg);
 
             _globalSystemsHeaderText = CreateText("GlobalSystemsHeader", globalBg.transform,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -8f), new Vector2(-28f, 24f), "", 14, TextAnchor.MiddleLeft, ColGold, FontStyle.Bold);
+                new Vector2(0f, -10f), new Vector2(-32f, 26f), "", 16, TextAnchor.MiddleLeft, ColGold, FontStyle.Bold);
+
+            RectTransform modulesArea = CreateStretchRect("ModulesArea", globalBg.transform,
+                Vector2.zero, Vector2.one,
+                new Vector2(14f, 12f), new Vector2(-14f, -40f));
 
             int[] sysIcons = new[]
             {
@@ -666,54 +743,59 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
                 ProtoID.I欺骗型广播塔,
                 ProtoID.I超空间中继器核心,
             };
-            float[] modX = new[] { -340f, -170f, 0f, 170f, 340f };
 
             for (int i = 0; i < 5; i++)
             {
+                float xMin = i * 0.2025f;
+                float xMax = Math.Min(1f, xMin + 0.190f);
                 var mod = new SystemModuleUI();
-                mod.Border = CreateImage("SysModBorder_" + i, globalBg.transform,
-                    new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                    new Vector2(modX[i], 10f), new Vector2(160f, 126f), ColBorderIdle);
-                mod.Bg = CreateImage("SysModBg_" + i, mod.Border.transform,
-                    Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(-2f, -2f), ColCardIdle);
+                mod.Border = CreateStretchImage("SysModBorder_" + i, modulesArea,
+                    new Vector2(xMin, 0f), new Vector2(xMax, 1f),
+                    Vector2.zero, Vector2.zero, ColBorderIdle);
+                mod.Bg = CreateStretchImage("SysModBg_" + i, mod.Border.transform,
+                    Vector2.zero, Vector2.one,
+                    new Vector2(1f, 1f), new Vector2(-1f, -1f), ColCardIdle);
                 mod.TopAccent = CreateImage("SysModAccent_" + i, mod.Bg.transform,
                     new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                     Vector2.zero, new Vector2(0f, 3f), ColBorderIdle);
 
                 Image iconBox = CreateImage("IconBox", mod.Bg.transform,
                     new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(0f, -10f), new Vector2(40f, 40f), new Color(0.03f, 0.07f, 0.12f, 0.96f));
+                    new Vector2(0f, -10f), new Vector2(46f, 46f), new Color(0.03f, 0.07f, 0.12f, 0.96f));
                 mod.Icon = CreateImage("Icon", iconBox.transform,
                     Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(-4f, -4f), Color.white);
+                    Vector2.zero, new Vector2(-5f, -5f), Color.white);
                 Sprite sp = ItemSprite(sysIcons[i]);
                 if (sp != null) mod.Icon.sprite = sp;
 
                 mod.Title = CreateText("Title", mod.Bg.transform,
                     new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(0f, -54f), new Vector2(-10f, 20f), "", 13, TextAnchor.MiddleCenter, ColTextMain, FontStyle.Bold);
+                    new Vector2(0f, -62f), new Vector2(-12f, 22f), "", 15, TextAnchor.MiddleCenter, ColTextMain, FontStyle.Bold);
                 mod.Status = CreateText("Status", mod.Bg.transform,
                     new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(0f, -76f), new Vector2(-10f, 20f), "", 12, TextAnchor.MiddleCenter, ColTextMuted, FontStyle.Bold);
+                    new Vector2(0f, -86f), new Vector2(-12f, 22f), "", 13, TextAnchor.MiddleCenter, ColTextMuted, FontStyle.Bold);
                 mod.Detail = CreateText("Detail", mod.Bg.transform,
                     new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                    new Vector2(0f, 6f), new Vector2(-10f, 24f), "", 11, TextAnchor.MiddleCenter, ColTextSub);
+                    new Vector2(0f, 10f), new Vector2(-14f, 34f), "", 12, TextAnchor.MiddleCenter, ColTextSub);
 
                 _systemModules[i] = mod;
             }
 
-            // Row 3: Orbital Facility Manifest (height 184)
-            Image manifestBorder = CreateImage("ManifestBorder", rightRoot,
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                Vector2.zero, new Vector2(874f, 184f), new Color(0.20f, 0.44f, 0.62f, 0.50f));
-            Image manifestBg = CreateImage("ManifestBg", manifestBorder.transform,
-                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(-3f, -3f), ColPanelBg);
+            // Row 3: Orbital Facility Manifest (bottom 28%)
+            Image manifestBorder = CreateStretchImage("ManifestBorder", rightRoot,
+                new Vector2(0f, 0f), new Vector2(1f, 0.280f),
+                Vector2.zero, new Vector2(0f, -6f), new Color(0.20f, 0.44f, 0.62f, 0.50f));
+            Image manifestBg = CreateStretchImage("ManifestBg", manifestBorder.transform,
+                Vector2.zero, Vector2.one,
+                new Vector2(2f, 2f), new Vector2(-2f, -2f), ColPanelBg);
 
             _manifestHeaderText = CreateText("ManifestHeader", manifestBg.transform,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -8f), new Vector2(-28f, 24f), "", 14, TextAnchor.MiddleLeft, ColCyan, FontStyle.Bold);
+                new Vector2(0f, -10f), new Vector2(-32f, 26f), "", 16, TextAnchor.MiddleLeft, ColCyan, FontStyle.Bold);
+
+            RectTransform tilesArea = CreateStretchRect("TilesArea", manifestBg.transform,
+                Vector2.zero, Vector2.one,
+                new Vector2(14f, 34f), new Vector2(-14f, -40f));
 
             int[] facilityIcons = new[]
             {
@@ -727,43 +809,45 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
                 ProtoID.I天枢座,
             };
 
-            float[] colX = new[] { -321f, -107f, 107f, 321f };
-            float[] rowY = new[] { 92f, 34f };
-
             for (int i = 0; i < 8; i++)
             {
                 int row = i / 4;
                 int col = i % 4;
+                float xMin = col * 0.2533f;
+                float xMax = Math.Min(1f, xMin + 0.240f);
+                float yMin = row == 0 ? 0.53f : 0.00f;
+                float yMax = row == 0 ? 1.00f : 0.47f;
+
                 var tile = new FacilityTileUI();
-                tile.Border = CreateImage("FacBorder_" + i, manifestBg.transform,
-                    new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                    new Vector2(colX[col], rowY[row]), new Vector2(204f, 52f), new Color(0.18f, 0.30f, 0.42f, 0.65f));
-                tile.Bg = CreateImage("FacBg_" + i, tile.Border.transform,
-                    Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(-2f, -2f), ColCardIdle);
+                tile.Border = CreateStretchImage("FacBorder_" + i, tilesArea,
+                    new Vector2(xMin, yMin), new Vector2(xMax, yMax),
+                    Vector2.zero, Vector2.zero, new Color(0.18f, 0.30f, 0.42f, 0.65f));
+                tile.Bg = CreateStretchImage("FacBg_" + i, tile.Border.transform,
+                    Vector2.zero, Vector2.one,
+                    new Vector2(1f, 1f), new Vector2(-1f, -1f), ColCardIdle);
 
                 Image iconBox = CreateImage("IconBox", tile.Bg.transform,
                     new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                    new Vector2(8f, 0f), new Vector2(36f, 36f), new Color(0.03f, 0.07f, 0.12f, 0.96f));
+                    new Vector2(10f, 0f), new Vector2(42f, 42f), new Color(0.03f, 0.07f, 0.12f, 0.96f));
                 tile.Icon = CreateImage("Icon", iconBox.transform,
                     Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                    Vector2.zero, new Vector2(-3f, -3f), Color.white);
+                    Vector2.zero, new Vector2(-4f, -4f), Color.white);
                 Sprite sp = ItemSprite(facilityIcons[i]);
                 if (sp != null) tile.Icon.sprite = sp;
 
                 tile.Name = CreateText("Name", tile.Bg.transform,
                     new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                    new Vector2(52f, -6f), new Vector2(-58f, 20f), "", 12, TextAnchor.MiddleLeft, ColTextSub);
+                    new Vector2(60f, -8f), new Vector2(-68f, 22f), "", 13, TextAnchor.MiddleLeft, ColTextSub);
                 tile.Count = CreateText("Count", tile.Bg.transform,
                     new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f),
-                    new Vector2(52f, 5f), new Vector2(-58f, 22f), "0", 14, TextAnchor.MiddleLeft, ColTextMain, FontStyle.Bold);
+                    new Vector2(60f, 6f), new Vector2(-68f, 26f), "0", 17, TextAnchor.MiddleLeft, ColTextMain, FontStyle.Bold);
 
                 _facilityTiles[i] = tile;
             }
 
             _footerHintText = CreateText("FooterHint", manifestBg.transform,
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 6f), new Vector2(846f, 22f), "", 12, TextAnchor.MiddleCenter, ColTextMuted);
+                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 7f), new Vector2(-28f, 24f), "", 13, TextAnchor.MiddleCenter, ColTextMuted);
         }
 
         private static void ApplyStaticLocalization()
@@ -986,8 +1070,18 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
                 if (tree.graphGroup1 != null) tree.graphGroup1.gameObject.SetActive(false);
                 if (tree.dataValueGroup != null) tree.dataValueGroup.gameObject.SetActive(false);
                 if (tree.propertyGroup != null) tree.propertyGroup.gameObject.SetActive(false);
+                if (tree.showPropertyRect != null) tree.showPropertyRect.gameObject.SetActive(false);
+                if (tree.sandbox1KeyUnlockButton != null) tree.sandbox1KeyUnlockButton.gameObject.SetActive(false);
                 if (tree.quitButtonRect != null) tree.quitButtonRect.anchoredPosition = new Vector2(-60f, 10f);
-                if (tree.showPropertyRect != null) tree.showPropertyRect.anchoredPosition = new Vector2(0f, 0f);
+            }
+            else
+            {
+                if (tree.showPropertyRect != null) tree.showPropertyRect.gameObject.SetActive(true);
+                if (tree.propertyGroup != null) tree.propertyGroup.gameObject.SetActive(UITechTree.showProperty);
+                if (tree.sandbox1KeyUnlockButton != null)
+                {
+                    tree.sandbox1KeyUnlockButton.gameObject.SetActive(GameMain.sandboxToolsEnabled);
+                }
             }
 
             if (_panelRoot != null)
@@ -1517,9 +1611,49 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
             tile.Bg.color = hasAny ? ColCardActive : ColCardIdle;
         }
 
+        private static int ComputeRadarSignature(PlanetOrbitalOverviewSnapshot snap, OrbitalRingBandSnapshot ring)
+        {
+            unchecked
+            {
+                if (snap == null) return 0;
+                int h = snap.PlanetId * 397 ^ (snap.IsGasGiant ? 1 : 0);
+                h = h * 397 ^ (snap.HasHyperRelayInSystem ? 1 : 0);
+                if (ring != null)
+                {
+                    h = h * 397 ^ ring.RingIndex;
+                    h = h * 397 ^ ring.InsideConnDeg;
+                    h = h * 397 ^ ring.OutsideConnDeg;
+                    h = h * 397 ^ ring.PowerGridDeg;
+                    h = h * 397 ^ ring.ColliderDeg;
+                    h = h * 397 ^ ring.SpaceStationCount;
+                    h = h * 397 ^ ring.ElevatorCount;
+                    for (int i = 0; i < 360; i += 9)
+                    {
+                        int bits = (ring.InsideConnBuckets[i] ? 1 : 0)
+                            | (ring.OutsideConnBuckets[i] ? 2 : 0)
+                            | (ring.PowerGridBuckets[i] ? 4 : 0)
+                            | (ring.ColliderBuckets[i] ? 8 : 0);
+                        h = h * 31 ^ bits;
+                    }
+                    if (ring.Slots != null)
+                    {
+                        for (int i = 0; i < ring.Slots.Length; i++)
+                        {
+                            h = h * 31 ^ ((int)ring.Slots[i].Category * 17 + (ring.Slots[i].HasElevator ? 1 : 0));
+                        }
+                    }
+                }
+                return h;
+            }
+        }
+
         private static void DrawRadar(PlanetOrbitalOverviewSnapshot snap, OrbitalRingBandSnapshot ring)
         {
             if (_radarTexture == null || _radarPixels == null) return;
+
+            int sig = ComputeRadarSignature(snap, ring);
+            if (sig == _lastRadarSignature) return;
+            _lastRadarSignature = sig;
 
             int size = _radarTexture.width;
             float cx = size * 0.5f;
@@ -1796,6 +1930,7 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
         private static void UITechTree_OnOpen_Postfix(UITechTree __instance)
         {
             EnsureInitialized(__instance);
+            _lastRadarSignature = int.MinValue;
             if (GameMain.localPlanet != null)
             {
                 _selectedPlanetId = GameMain.localPlanet.id;
@@ -1824,6 +1959,18 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingTechTree
         {
             if (__instance != null && __instance.page == OrbitalRingPage)
             {
+                if (__instance.propertyGroup != null && __instance.propertyGroup.gameObject.activeSelf)
+                {
+                    __instance.propertyGroup.gameObject.SetActive(false);
+                }
+                if (__instance.showPropertyRect != null && __instance.showPropertyRect.gameObject.activeSelf)
+                {
+                    __instance.showPropertyRect.gameObject.SetActive(false);
+                }
+                if (__instance.sandbox1KeyUnlockButton != null && __instance.sandbox1KeyUnlockButton.gameObject.activeSelf)
+                {
+                    __instance.sandbox1KeyUnlockButton.gameObject.SetActive(false);
+                }
                 RefreshPanel(false);
             }
         }
