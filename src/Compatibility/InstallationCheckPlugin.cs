@@ -1,8 +1,6 @@
 ﻿using System.IO;
-using System.Reflection;
 using BepInEx;
 using BepInEx.Logging;
-using HarmonyLib;
 using ProjectOrbitalRing.Patches.UI;
 using ProjectOrbitalRing.Utils;
 using UnityEngine;
@@ -18,6 +16,7 @@ namespace ProjectOrbitalRing.Compatibility
     ///     special thanks for https://github.com/kremnev8/DSP-Mods/blob/master/Mods/BlueprintTweaks/InstallationChecker.cs
     /// </summary>
     [BepInPlugin(MODGUID, MODNAME, ProjectOrbitalRing.VERSION)]
+    [BepInDependency(DSPCore.DSPCorePlugin.PluginGuid)]
     [BepInDependency(BlueprintTweaks.GUID, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(Bottleneck.GUID, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(MoreMegaStructure.GUID, BepInDependency.DependencyFlags.SoftDependency)]
@@ -33,7 +32,8 @@ namespace ProjectOrbitalRing.Compatibility
         public const string MODGUID = "org.ProfessorCat305.OrbitalRing.InstallationCheck";
         public const string MODNAME = "OrbitalRing.InstallationCheck";
         public const string PreferBepinExVersion = "5.4.17";
-        private static bool MessageShown, PreloaderInstalled, BepinExVersionMatch;
+        private static bool MessageShown, BepinExVersionMatch;
+        internal static bool PreloaderInstalled => DSPCore.PlanetBirthResourcePoints.HasInjectedSlots;
 
         internal static ManualLogSource logger;
 
@@ -47,13 +47,9 @@ namespace ProjectOrbitalRing.Compatibility
 
             BepinExVersionMatch = currentVersion == PreferBepinExVersion;
 
-            FieldInfo birthResourcePoint2 = AccessTools.DeclaredField(typeof(PlanetData), nameof(PlanetData.birthResourcePoint2));
-            PreloaderInstalled = birthResourcePoint2 != null;
+            DSPCore.Protos.DataFinalFixes(MODGUID, _ => OnMainMenuOpen(), priority: int.MaxValue);
 
-            new Harmony(MODGUID).Patch(AccessTools.Method(typeof(VFPreload), nameof(VFPreload.InvokeOnLoadWorkEnded)), null,
-                new HarmonyMethod(typeof(InstallationCheckPlugin), nameof(OnMainMenuOpen)) { priority = Priority.Last, });
-
-            AwakeCompatibilityPatchers();
+            if (PreloaderInstalled) AwakeCompatibilityPatchers();
         }
 
         public static void AwakeCompatibilityPatchers()
@@ -84,7 +80,7 @@ namespace ProjectOrbitalRing.Compatibility
 
             string msg = null;
 
-            if (ProjectOrbitalRing.ShowMessageBoxEntry.Value) msg = "OrbitalRingLoadMessage";
+            if (ProjectOrbitalRing.ShowMessageBoxEntry?.Value == true) msg = "OrbitalRingLoadMessage";
 
             if (!ProjectOrbitalRing.LoadCompleted) msg = "ProjectOrbitalRingNotLoaded";
 

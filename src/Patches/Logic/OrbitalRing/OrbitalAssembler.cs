@@ -11,6 +11,7 @@ using System.Reflection.Emit;
 using ProjectOrbitalRing.Patches.Logic.PlanetFocus;
 using ProjectOrbitalRing.Utils;
 using ProjectOrbitalRing.Patches.Logic.AssemblerModule;
+using ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine;
 
 namespace ProjectOrbitalRing.Patches.Logic.OrbitalRing
 {
@@ -18,7 +19,7 @@ namespace ProjectOrbitalRing.Patches.Logic.OrbitalRing
     {
         [HarmonyPatch(typeof(EjectorComponent), nameof(EjectorComponent.InternalUpdate))]
         [HarmonyPrefix]
-        public static void InternalUpdatePatch(ref EjectorComponent __instance)
+        public static void InternalUpdatePatch(ref EjectorComponent __instance, DysonSwarm swarm)
         {
             if (__instance.bulletCount >= 20) return;
             if (__instance.coldSpend > 60000) return;
@@ -29,6 +30,7 @@ namespace ProjectOrbitalRing.Patches.Logic.OrbitalRing
                 for (int j = 0; j < ring.Capacity; j++) {
                     var pair = ring.GetPair(j);
                     if (pair.OrbitalCorePoolId == __instance.id && pair.elevatorPoolId != -1) {
+                        if (!SiloAndEjector.CanRefill(swarm, ref __instance)) return;
                         var storage = ring.GetElevatorStorage(j);
                         for (int k = 0; k < storage.Length; k++) {
                             if (__instance.bulletCount == 0 && __instance.bulletId == 1803 && storage[k].itemId == 1804) {

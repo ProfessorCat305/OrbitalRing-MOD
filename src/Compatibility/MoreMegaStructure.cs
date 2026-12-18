@@ -1,472 +1,287 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using BepInEx.Bootstrap;
+using DSPCore;
 using HarmonyLib;
-using static ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine.UI;
 using UnityEngine;
-using xiaoye97;
-using PluginInfo = BepInEx.PluginInfo;
-using UnityEngine.UI;
-using ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine;
-using ProjectOrbitalRing.Utils;
-using static GalacticScale.NEB;
-
-// ReSharper disable InconsistentNaming
-// ReSharper disable LoopCanBePartlyConvertedToQuery
+using static ProjectOrbitalRing.Utils.JsonDataUtils;
 
 namespace ProjectOrbitalRing.Compatibility
 {
     internal static class MoreMegaStructure
     {
         internal const string GUID = "Gnimaerd.DSP.plugin.MoreMegaStructure";
-
+        private const BindingFlags StaticMembers = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        private const long ComponentHeat = 22500000000L;
         private static readonly Harmony HarmonyPatch = new Harmony("ProjectOrbitalRing.Compatibility." + GUID);
-
-        private static readonly int[] AddedRecipes =
-        {
-            530, 531, 532, 533, 534, 535, 536, 537, 538, 539, 540, 541, 542, 565, 571, 572
-        };
-
-        private static FieldInfo HashGenDivisor;
-        private static FieldInfo WarpAccDivisor;
-        private static FieldInfo multifunctionComponentHeat;
-        private static FieldInfo energyPerTickRequiredByLevel;
-
-        private static bool _finished;
+        private static readonly Dictionary<int, ItemProto> Items = new Dictionary<int, ItemProto>();
+        private static Func<int, double> warpRatio;
+        private static FieldInfo warpEnabled;
+        private static RecipeProto sorterRecipe;
 
         internal static void Awake()
         {
-            if (!Chainloader.PluginInfos.TryGetValue(GUID, out PluginInfo pluginInfo)) return;
-            Assembly assembly = pluginInfo.Instance.GetType().Assembly;
-
-            HarmonyPatch.Patch(AccessTools.Method(assembly.GetType("MoreMegaStructure.ReceiverPatchers"), "InitRawData"), null, null,
-                new HarmonyMethod(typeof(MoreMegaStructure), nameof(InitRawData_Transpiler)));
-            HarmonyPatch.Patch(AccessTools.Method(assembly.GetType("MoreMegaStructure.UIReceiverPatchers"), "InitDict"), null, null,
-                new HarmonyMethod(typeof(MoreMegaStructure), nameof(InitDict_Transpiler)));
-
-            HarmonyPatch.Patch(AccessTools.Method(assembly.GetType("MoreMegaStructure.MoreMegaStructure"), "RefreshUILabels", new[] { typeof(StarData), typeof(bool) }), null,
-                new HarmonyMethod(typeof(MoreMegaStructure), nameof(RefreshUILabels_Postfix)));
-
-            HarmonyPatch.Patch(AccessTools.Method(assembly.GetType("MoreMegaStructure.MoreMegaStructure"), "UIValueUpdate"), null,
-                new HarmonyMethod(typeof(MoreMegaStructure), nameof(UIValueUpdate_Postfix)));
-
-            HarmonyPatch.Patch(AccessTools.Method(assembly.GetType("MoreMegaStructure.MoreMegaStructure"), "SetMegaStructure"), null,
-                new HarmonyMethod(typeof(MoreMegaStructure), nameof(SetMegaStructure_Postfix)));
-
-            HarmonyPatch.Patch(AccessTools.Method(assembly.GetType("MoreMegaStructure.MoreMegaStructure"), "DysonSphereGameTickPostPatch"), null, null,
-                new HarmonyMethod(typeof(MoreMegaStructure), nameof(DysonSphereGameTickPostPatch_Transpiler)));
-
-            HarmonyPatch.Patch(AccessTools.Method(typeof(VFPreload), nameof(VFPreload.InvokeOnLoadWorkEnded)), null,
-                new HarmonyMethod(typeof(MoreMegaStructure), nameof(LDBToolOnPostAddDataAction))
-                {
-                    after = new[] { LDBToolPlugin.MODGUID, },
-                });
-
-            HarmonyPatch.Patch(AccessTools.Method(assembly.GetType("MoreMegaStructure.StarAssembly"), "Import"), null, null,
-                new HarmonyMethod(typeof(MoreMegaStructure), nameof(Import_Transpiler)));
-
-            HarmonyPatch.Patch(AccessTools.Method(assembly.GetType("MoreMegaStructure.StarAssembly"), "IntoOtherSave"), null, null,
-                new HarmonyMethod(typeof(MoreMegaStructure), nameof(IntoOtherSave_Transpiler)));
-
-            HarmonyPatch.Patch(AccessTools.Method(assembly.GetType("MoreMegaStructure.MMSProtos"), "AddNewItems"), null, null,
-                new HarmonyMethod(typeof(MoreMegaStructure), nameof(AddNewItems_Transpiler)));
-
-            HashGenDivisor = AccessTools.Field(assembly.GetType("MoreMegaStructure.MoreMegaStructure"), "HashGenDivisor");
-            HashGenDivisor.SetValue(null, 200000000L);
-
-            WarpAccDivisor = AccessTools.Field(assembly.GetType("MoreMegaStructure.MoreMegaStructure"), "WarpAccDivisor");
-            WarpAccDivisor.SetValue(null, 50000000L);
-
-            multifunctionComponentHeat = AccessTools.Field(assembly.GetType("MoreMegaStructure.MoreMegaStructure"), "multifunctionComponentHeat");
-            multifunctionComponentHeat.SetValue(null, 22500000000L);
-
-            energyPerTickRequiredByLevel = AccessTools.Field(assembly.GetType("MoreMegaStructure.StarCannon"), "energyPerTickRequiredByLevel");
-            List<long> newEnergyPerTickRequiredByLevel = new List<long> { 0, 500000000, 2500000000, 10000000000, 20000000000, 45000000000, 45000000000 };
-            energyPerTickRequiredByLevel.SetValue(null, newEnergyPerTickRequiredByLevel);
-
+            if (!Chainloader.PluginInfos.TryGetValue(GUID, out var plugin) || plugin?.Instance == null) return;
             ProjectOrbitalRing.MoreMegaStructureCompatibility = true;
-        }
+            Protos.DataFinalFixes(InstallationCheckPlugin.MODGUID, UpdateRecipes, after: new[] { GUID });
+            Protos.DataPostLoad(InstallationCheckPlugin.MODGUID, FinalizeUnlocks, after: new[] { GUID });
 
-        public static void LDBToolOnPostAddDataAction()
-        {
-            if (_finished) return;
-
-            foreach (int recipeID in AddedRecipes)
+            Assembly assembly = plugin.Instance.GetType().Assembly;
+            void Patch(string type, string method, Type[] args, Type result, string prefix = null, string transpiler = null, string postfix = null)
             {
-                RecipeProto recipeProto = LDB.recipes.Select(recipeID);
-
-                if (recipeProto == null) continue;
-
-                recipeProto.Type = (ERecipeType)10;
-
-                switch (recipeProto.ID)
-                {
-                    case 533: //量子隧穿
-                        recipeProto.Items[0] = 1206; // 粒子容器
-                        recipeProto.Items[1] = 1404; // 光子合并器
-                        recipeProto.ItemCounts[1] = 1;
-                        break;
-
-                    case 534: //谐振盘
-                        recipeProto.Items[2] = 7805; // 量子芯片换成量子计算机
-                        break;
-
-                    case 536: //量子服务集群
-                        recipeProto.Items[0] = 7805; // 量子芯片换成量子计算机
-                        recipeProto.Items[1] = 7019; // 粒子宽带换成高速连接器
-                        recipeProto.ItemCounts[1] = 8;
-                        break;
-
-                    case 538: //物质解压器运载火箭
-                        recipeProto.Type = (ERecipeType)9;
-                        recipeProto.Items = new int[] { 9482, 9484, 1802, 6277 };
-                        recipeProto.ItemCounts = new int[] { 2, 1, 2, 4 };
-                        break;
-
-                    case 539: //科学枢纽运载火箭
-                        recipeProto.Type = (ERecipeType)9;
-                        recipeProto.Items = new int[] { 9481, 9486, 1802, 6277 };
-                        recipeProto.ItemCounts = new int[] { 3, 1, 2, 4 };
-                        break;
-
-                    case 540: //谐振发射器运载火箭
-                        recipeProto.Type = (ERecipeType)9;
-                        recipeProto.Items = new int[] { 9480, 9484, 1802, 6277 };
-                        recipeProto.ItemCounts = new int[] { 1, 4, 2, 4 };
-                        break;
-
-                    case 541: //星际组装厂运载火箭
-                        recipeProto.Type = (ERecipeType)9;
-                        recipeProto.Items = new int[] { 9487, 1802, 6277 };
-                        recipeProto.ItemCounts = new int[] { 2, 2, 4 };
-                        break;
-
-                    case 542: //晶体重构器运载火箭
-                        recipeProto.Type = (ERecipeType)9;
-                        recipeProto.Items = new int[] { 9485, 7805, 1802, 6277 };
-                        recipeProto.ItemCounts = new int[] { 1, 2, 2, 4 };
-                        break;
-
-                    case 572: //恒星炮运载火箭
-                        recipeProto.Type = (ERecipeType)9;
-                        recipeProto.Items = new int[] { 9509, 7805, 1802, 6277 };
-                        recipeProto.ItemCounts = new int[] { 2, 2, 2, 4 };
-                        break;
-                }
+                Optional(type + "." + method, () => {
+                    var target = assembly.GetType("MoreMegaStructure." + type)?.GetMethod(method, StaticMembers, null, args, null);
+                    if (target == null || target.ReturnType != result || target.ContainsGenericParameters) return;
+                    HarmonyMethod Hook(string name) => name == null ? null : new HarmonyMethod(typeof(MoreMegaStructure), name);
+                    HarmonyPatch.Patch(target, Hook(prefix), Hook(postfix), Hook(transpiler));
+                });
             }
 
-            ItemProto itemProto = LDB.items.Select(9500);
-            itemProto.recipes = null;
-            itemProto.FindRecipes();
-            itemProto.isRaw = true;
+            // Structures.cs 是插件主类的分部实现。研究和概览共用 HashRate，组件热值已编译进各自的计算方法。
+            Patch("MoreMegaStructure", "Research", new[] { typeof(DysonSphere), typeof(long) }, typeof(void), prefix: nameof(CanResearch));
+            Patch("MoreMegaStructure", "HashRate", new[] { typeof(DysonSphere) }, typeof(long), transpiler: nameof(BalanceHashRate));
+            Patch("StarAssembly", "Import", new[] { typeof(BinaryReader), typeof(int[]) }, typeof(void), transpiler: nameof(BalanceAssembly));
+            Patch("StarAssembly", "IntoOtherSave", Type.EmptyTypes, typeof(void), transpiler: nameof(BalanceAssembly));
+            Patch("StarAssembly", "GetConsumeProduceSpeedRatio", new[] { typeof(int), typeof(int), typeof(double).MakeByRefType() },
+                typeof(double), transpiler: nameof(BalanceComponentHeat));
+            Patch("MMSProtos", "ReceiverProduct", new[] { typeof(int) }, typeof(ValueTuple<int, long>), postfix: nameof(BalanceReceiver));
 
-            itemProto = LDB.items.Select(9486); //量子服务器群集
-            itemProto.Name = "量子服务器群集".TranslateFromJson();
-            itemProto.RefreshTranslation();
-
-            TechProto techProto = LDB.techs.Select(1918);
-            techProto.Position = new Vector2(80, 8);
-
-            techProto = LDB.techs.Select(1963);
-            techProto.UnlockRecipes = new int[] {
-                120,
-                160,
-                352
-            };
-
-            _finished = true;
+            Optional("StarCannon.energyPerTickRequiredByLevel", () => {
+                var field = assembly.GetType("MoreMegaStructure.StarCannon")?.GetField("energyPerTickRequiredByLevel", StaticMembers);
+                if (field?.FieldType != typeof(List<long>) || field.IsLiteral || field.IsInitOnly) return;
+                field.SetValue(null, new List<long> { 0, 500000000, 2500000000, 10000000000, 20000000000, 45000000000, 45000000000 });
+            });
+            Optional("WarpArray.GetStarTripEnergyCostRatio", () => {
+                var type = assembly.GetType("MoreMegaStructure.WarpArray");
+                var method = type?.GetMethod("GetStarTripEnergyCostRatio", StaticMembers, null, new[] { typeof(int) }, null);
+                var enabled = type?.GetField("enabled", StaticMembers);
+                if (method?.ReturnType != typeof(double) || enabled?.FieldType != typeof(bool)) return;
+                warpEnabled = enabled;
+                warpRatio = (Func<int, double>)method.CreateDelegate(typeof(Func<int, double>));
+            });
         }
 
-        public static IEnumerable<CodeInstruction> InitRawData_Transpiler(IEnumerable<CodeInstruction> instructions)
+        private static void Optional(string member, Action apply)
         {
-            var matcher = new CodeMatcher(instructions);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 1126));
-            matcher.SetOperandAndAdvance(1127);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 6000000));
-            matcher.SetOperandAndAdvance(60000000);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 6000000));
-            matcher.SetOperandAndAdvance(60000000);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 6000000));
-            matcher.SetOperandAndAdvance(60000000);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 12000000));
-            matcher.SetOperandAndAdvance(120000000);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 12000000));
-            matcher.SetOperandAndAdvance(120000000);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 12000000));
-            matcher.SetOperandAndAdvance(120000000);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 5000000));
-            matcher.SetOperandAndAdvance(50000000);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 5000000));
-            matcher.SetOperandAndAdvance(50000000);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 5000000));
-            matcher.SetOperandAndAdvance(50000000);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 5000000));
-            matcher.SetOperandAndAdvance(50000000);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 5000000));
-            matcher.SetOperandAndAdvance(50000000);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 6000000));
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ldc_I8, 3000000000L));
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 1126));
-            matcher.SetOperandAndAdvance(1127);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 120000000));
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ldc_I8, 9000000000L));
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 12000000));
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ldc_I8, 1000000000L));
-
-            return matcher.InstructionEnumeration();
-        }
-
-        public static IEnumerable<CodeInstruction> InitDict_Transpiler(IEnumerable<CodeInstruction> instructions)
-        {
-            var matcher = new CodeMatcher(instructions);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 1126));
-
-            matcher.SetOperandAndAdvance(1127);
-
-            return matcher.InstructionEnumeration();
-        }
-
-
-        public static void RefreshUILabels_Postfix(StarData star)
-        {
-            if (star == null) return;
-            if (star.type == EStarType.BlackHole)
-            {
-                Type targetType = AccessTools.TypeByName("MoreMegaStructure.MoreMegaStructure");
-                if (targetType == null) return;
-
-                FieldInfo RightStarPowRatioTextField = AccessTools.Field(targetType, "RightStarPowRatioText");
-                if (RightStarPowRatioTextField == null) return;
-                Text RightStarPowRatioText = (Text)RightStarPowRatioTextField.GetValue(null);
-
-                RightStarPowRatioText.text = "引力系数".TranslateFromJson();
-
-                // 2. 获取字段引用
-                FieldInfo set2DysonButtonTextTransField = AccessTools.Field(targetType, "set2DysonButtonTextTrans");
-                if (set2DysonButtonTextTransField == null) return;
-
-                //var set2MatDecomButtonTextTrans = AccessTools.Field(TargetType, "set2MatDecomButtonTextTrans");
-                Transform set2DysonButtonTextTrans = (Transform)set2DysonButtonTextTransField.GetValue(null);
-                if (!GameMain.history.TechUnlocked(1802))
-                {
-                    set2DysonButtonTextTrans.GetComponent<Text>().text = "规划".TranslateFromJson() + "???".Translate();
-                }
-                else if (!GameMain.history.TechUnlocked(1952))
-                {
-                    set2DysonButtonTextTrans.GetComponent<Text>().text = "规划".TranslateFromJson() + "共鸣阵列".TranslateFromJson();
-                }
-                else
-                {
-                    set2DysonButtonTextTrans.GetComponent<Text>().text = "规划".TranslateFromJson() + "数学率引擎".TranslateFromJson();
-                }
-
-                FieldInfo StarMegaStructureTypeField = AccessTools.Field(targetType, "StarMegaStructureType");
-                if (StarMegaStructureTypeField == null) return;
-
-                int[] StarMegaStructureType = (int[])StarMegaStructureTypeField.GetValue(null);
-
-                FieldInfo RightDysonTitleField = AccessTools.Field(targetType, "RightDysonTitle");
-                Text RightDysonTitle = (Text)RightDysonTitleField.GetValue(null);
-
-                FieldInfo RightMaxPowGenTextField = AccessTools.Field(targetType, "RightMaxPowGenText");
-                Text RightMaxPowGenText = (Text)RightMaxPowGenTextField.GetValue(null);
-
-                int idx = star.id - 1;
-                idx = idx < 0 ? 0 : (idx > 999 ? 999 : idx);
-                int curtype = StarMegaStructureType[idx];
-                if (curtype == 0)
-                {
-                    if (!GameMain.history.TechUnlocked(1802))
-                    {
-                        RightDysonTitle.text = "???".Translate() + " " + star.displayName;
-                        set2DysonButtonTextTrans.GetComponent<Text>().text = "当前".TranslateFromJson() + " " + "???".Translate();
-                        RightMaxPowGenText.text = "???".Translate();
-                    }
-                    else if (!GameMain.history.TechUnlocked(1952))
-                    {
-                        RightDysonTitle.text = "共鸣阵列".TranslateFromJson() + " " + star.displayName;
-                        set2DysonButtonTextTrans.GetComponent<Text>().text = "当前".TranslateFromJson() + " " + "共鸣阵列".TranslateFromJson();
-                        RightMaxPowGenText.text = "引力共鸣".TranslateFromJson();
-                    }
-                    else
-                    {
-                        RightDysonTitle.text = "数学率引擎".TranslateFromJson() + " " + star.displayName;
-                        set2DysonButtonTextTrans.GetComponent<Text>().text = "当前".TranslateFromJson() + " " + "数学率引擎".TranslateFromJson();
-                        RightMaxPowGenText.text = "现实重构".TranslateFromJson();
-                    }
-                }
+            try { apply(); }
+            catch (Exception ex) {
+                InstallationCheckPlugin.logger?.LogWarning($"跳过 MoreMegaStructure.{member} 兼容调整，{ex.Message}");
             }
         }
 
-        public static void UIValueUpdate_Postfix()
+        internal static double TripEnergyRatio(int starIndex)
         {
-            Type targetType = AccessTools.TypeByName("MoreMegaStructure.MoreMegaStructure");
-            if (targetType == null) return;
-
-            // 2. 获取字段引用
-            FieldInfo curDysonSphereField = AccessTools.Field(targetType, "curDysonSphere");
-            if (curDysonSphereField == null) return;
-            DysonSphere curDysonSphere = (DysonSphere)curDysonSphereField.GetValue(null);
-
-            FieldInfo StarMegaStructureTypeField = AccessTools.Field(targetType, "StarMegaStructureType");
-            if (StarMegaStructureTypeField == null) return;
-            int[] StarMegaStructureType = (int[])StarMegaStructureTypeField.GetValue(null);
-
-            FieldInfo RightMaxPowGenValueTextField = AccessTools.Field(targetType, "RightMaxPowGenValueText");
-            if (RightMaxPowGenValueTextField == null) return;
-            Text RightMaxPowGenValueText = (Text)RightMaxPowGenValueTextField.GetValue(null);
-
-            if (StarMegaStructureType[curDysonSphere.starData.id - 1] == 0) //如果是数学率引擎
-            {
-                if (curDysonSphere.starData.type == EStarType.BlackHole) {
-                    long DysonEnergy = (curDysonSphere.energyGenCurrentTick - curDysonSphere.energyReqCurrentTick);
-                    if (!GameMain.history.TechUnlocked(1802)) {
-                        RightMaxPowGenValueText.text = Capacity2Str(DysonEnergy) + "?";
-                    } else if (!GameMain.history.TechUnlocked(1952)) {
-                        RightMaxPowGenValueText.text = Capacity2Str(DysonEnergy) + " g";
-                    } else if (!GameMain.history.TechUnlocked(1960)) {
-                        RightMaxPowGenValueText.text = Capacity2Str(DysonEnergy / 10000) + "休谟".TranslateFromJson();
-                    } else {
-                        long ThirdLevelEnergy = DysonEnergy - EnergyCalculate.SecondLevelEnergy;
-                        double coefficient = ThirdLevelEnergy / EnergyCalculate.ThirdLevelRatio;
-                        RightMaxPowGenValueText.text = Capacity2Str((long)((EnergyCalculate.SecondLevelEnergy / 10000) * coefficient)) + "休谟".TranslateFromJson();
-                        //RightMaxPowGenValueText.text = coefficient.ToString() + "休谟";
-                    }
-                }
-            }
-        }
-
-
-        public static void SetMegaStructure_Postfix(int type)
-        {
-            Type targetType = AccessTools.TypeByName("MoreMegaStructure.MoreMegaStructure");
-            if (targetType == null) return;
-
-            FieldInfo curStarField = AccessTools.Field(targetType, "curStar");
-            if (curStarField == null) return;
-            StarData curStar = (StarData)curStarField.GetValue(null);
-
-            if (curStar.type == EStarType.BlackHole)
-            {
-                if (type == 0)
-                { // 改成数学率引擎后删除所有太阳帆
-                    curDysonSphere.swarm.RemoveSailsByOrbit(-1);
-                }
-            }
-        }
-
-
-        public static void SiloUpdatePatch_Postfix()
-        {
-            Type targetType = AccessTools.TypeByName("MoreMegaStructure.MoreMegaStructure");
-            if (targetType == null) return;
-
-            FieldInfo starIndexField = AccessTools.Field(targetType, "starIndex");
-            if (starIndexField == null) return;
-            int starIndex = (int)starIndexField.GetValue(null);
-            
-            FieldInfo StarMegaStructureTypeField = AccessTools.Field(targetType, "StarMegaStructureType");
-            if (StarMegaStructureTypeField == null) return;
-            int[] StarMegaStructureType = (int[])StarMegaStructureTypeField.GetValue(null);
-
-            FieldInfo __instanceField = AccessTools.Field(targetType, "__instance");
-            if (__instanceField == null) return;
-            SiloComponent __instance = (SiloComponent)__instanceField.GetValue(null);
-
-            if (GameMain.galaxy.stars[starIndex].type == EStarType.BlackHole)
-            {
-                if (StarMegaStructureType[starIndex] == 0)
-                {
-                    int bulletIdExpected = 1503;
-                    if (!GameMain.history.TechUnlocked(1952))
-                    {
-                        bulletIdExpected = 6228;
-                    }
-                    else if (!GameMain.history.TechUnlocked(1960))
-                    {
-                        bulletIdExpected = 6504;
-                    }
-                    else
-                    {
-                        bulletIdExpected = 6502;
-                    }
-                    if (__instance.bulletId != bulletIdExpected)
-                    {
-                        __instance.bulletCount = 0;
-                        __instance.bulletInc = 0;
-                        __instance.bulletId = bulletIdExpected;
-                    }
-                }
-            }
-        }
-
-        // 科学枢纽，在判断消耗物是黑糖就返回前，插入，如果科技IsLabTech为false，就直接返回
-        public static IEnumerable<CodeInstruction> DysonSphereGameTickPostPatch_Transpiler(IEnumerable<CodeInstruction> instructions)
-        {
+            if (starIndex < 0 || warpRatio == null) return 1;
             try {
-                var matcher = new CodeMatcher(instructions);
+                if (warpEnabled?.GetValue(null) is true) {
+                    double ratio = warpRatio(starIndex);
+                    if (ratio >= 0 && ratio < 1) return ratio;
+                }
+            } catch (Exception ex) {
+                warpRatio = null;
+                InstallationCheckPlugin.logger?.LogWarning($"读取折跃场能耗失败，后续仅计算星门减免。{ex.Message}");
+            }
+            return 1;
+        }
 
-                matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 5201));
+        private static bool CanResearch(DysonSphere __0)
+        {
+            int id = GameMain.history?.currentTech ?? 0;
+            if (__0?.starData == null || id <= 0) return false;
+            var tech = LDB.techs?.Select(id);
+            return tech?.IsLabTech == true && tech.Items != null;
+        }
 
-                object techProto = matcher.Advance(-4).Operand;
-                object returnLabel = matcher.Advance(9).Operand;
-
-                matcher.Advance(-11).InsertAndAdvance(
-                    new CodeInstruction(OpCodes.Ldloc_S, techProto),
-                    new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(TechProto), nameof(TechProto.IsLabTech))),
-                    new CodeInstruction(OpCodes.Brfalse_S, returnLabel)
-                );
-
-                return matcher.InstructionEnumeration();
-            } catch {
-                // 如果后续巨构mod改了，任意匹配/偏移异常，原样返回IL，静默失败
-                return instructions;
+        private static IEnumerable<CodeInstruction> BalanceHashRate(IEnumerable<CodeInstruction> instructions)
+        {
+            foreach (var code in instructions) {
+                if (code.opcode == OpCodes.Ldc_I4 && Equals(code.operand, 40000000)) code.operand = 200000000;
+                yield return code;
             }
         }
 
-        public static IEnumerable<CodeInstruction> Import_Transpiler(IEnumerable<CodeInstruction> instructions)
+        private static IEnumerable<CodeInstruction> BalanceComponentHeat(IEnumerable<CodeInstruction> instructions)
         {
-            var matcher = new CodeMatcher(instructions);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_R8, 20000.0));
-            matcher.SetOperandAndAdvance(100000.0);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 100000));
-            matcher.SetOperandAndAdvance(500000);
-
-            return matcher.InstructionEnumeration();
+            foreach (var code in instructions) {
+                if (code.opcode == OpCodes.Ldc_R8 && Equals(code.operand, 4500000000d)) code.operand = (double)ComponentHeat;
+                yield return code;
+            }
         }
 
-        public static IEnumerable<CodeInstruction> IntoOtherSave_Transpiler(IEnumerable<CodeInstruction> instructions)
+        private static IEnumerable<CodeInstruction> BalanceAssembly(IEnumerable<CodeInstruction> instructions)
         {
-            var matcher = new CodeMatcher(instructions);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_R8, 20000.0));
-            matcher.SetOperandAndAdvance(100000.0);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 100000));
-            matcher.SetOperandAndAdvance(500000);
-
-            return matcher.InstructionEnumeration();
+            var codes = instructions.ToList();
+            int speed = codes.FindIndex(c => c.opcode == OpCodes.Ldc_R8 && Equals(c.operand, 20000d));
+            int fallback = codes.FindIndex(c => c.opcode == OpCodes.Ldc_I4 && Equals(c.operand, 100000));
+            if (speed >= 0 && fallback > speed && fallback + 1 < codes.Count && codes[fallback + 1].opcode == OpCodes.Stsfld &&
+                codes[fallback + 1].operand is FieldInfo field && field.Name == "tickEnergyForFullSpeed" && field.FieldType == typeof(int)) {
+                codes[speed].operand = 100000d;
+                codes[fallback].operand = 500000;
+            }
+            return codes;
         }
 
-        public static IEnumerable<CodeInstruction> AddNewItems_Transpiler(IEnumerable<CodeInstruction> instructions)
+        private static (int item, long heat) ReceiverProduct(int item, long heat)
         {
-            var matcher = new CodeMatcher(instructions);
+            return (item, heat) switch {
+                (1126, 120000000) => (1127, 9000000000L),
+                (1014, 12000000) => (1014, 1000000000L),
+                (1016, 6000000) => (1016, 3000000000L),
+                (_, 5000000 or 6000000 or 12000000) => (item, heat * 10),
+                _ => (item, heat)
+            };
+        }
 
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4, 1607));
+        private static void BalanceReceiver(int __0, ref (int item, long heat) __result)
+        {
+            if (__0 == 9499) __result = (__result.item, ComponentHeat);
+            else if (__0 is >= 9493 and <= 9498 or 9501 or 9502) __result = ReceiverProduct(__result.item, __result.heat);
+        }
 
-            matcher.SetOperandAndAdvance(1963);
+        private static void BalanceReceiverProducts()
+        {
+            MegaStructures.UpdateReceiverProducts(GUID + ":matter_decompressor", Balance);
+            MegaStructures.UpdateReceiverProducts(GUID + ":crystal_reconstructor", Balance);
 
-            return matcher.InstructionEnumeration();
+            static IReadOnlyList<MegaStructureReceiverProduct> Balance(IReadOnlyList<MegaStructureReceiverProduct> products) =>
+                products.Select(product => {
+                    var (item, heat) = ReceiverProduct(product.ItemId, product.ProductHeat);
+                    if (item == product.ItemId && heat == product.ProductHeat) return product;
+                    return new MegaStructureReceiverProduct(item, heat, product.AllowAutoPile,
+                        item == product.ItemId ? product.ResolveItemId : null);
+                }).ToArray();
+        }
+
+        internal static int ItemId(int preferred)
+        {
+            if (!ProjectOrbitalRing.MoreMegaStructureCompatibility) return preferred;
+            return Items.TryGetValue(preferred, out var item) ? item.ID : 0;
+        }
+
+        internal static bool IsExchangeStation(int id) => ProjectOrbitalRing.MoreMegaStructureCompatibility && id > 0 && id == ItemId(9512);
+
+        private static int OriginalId(int preferred, string tag, char prefix, string path)
+        {
+            if (preferred > 0) return preferred;
+            if (!string.IsNullOrEmpty(tag) && tag[0] == prefix && int.TryParse(tag.Substring(1), out int id)) return id;
+            if (path == null) return 0;
+            if (path.EndsWith("/integratedcomponents", StringComparison.OrdinalIgnoreCase)) return 9500;
+            if (path.EndsWith("/iacomponent", StringComparison.OrdinalIgnoreCase)) return 9487;
+            if (path.EndsWith("/quantumcomputer3", StringComparison.OrdinalIgnoreCase)) return 9486;
+            if (path.EndsWith("/exchangels", StringComparison.OrdinalIgnoreCase)) return 9512;
+            return 0;
+        }
+
+        private static void UpdateRecipes(ProtoPhaseContext data)
+        {
+            Items.Clear();
+            var recipes = new Dictionary<int, RecipeProto>();
+            var entries = Protos.GetAll();
+            foreach (var entry in entries) {
+                if (entry?.OwnerModGuid != GUID) continue;
+                int preferred = entry.StableId?.PreferredId ?? 0;
+                string key = entry.StableId == null ? null : ProtoStableId.Qualify(GUID, entry.StableId.Key);
+                if (entry.Proto is ItemProto item) {
+                    int original = OriginalId(preferred, item.IconTag, 'i', item.IconPath);
+                    if (key != null) item = data.FindItem(key) ?? item;
+                    if (original is >= 9480 and <= 9512 && item.ID > 0) Items[original] = item;
+                } else if (entry.Proto is RecipeProto recipe) {
+                    int original = OriginalId(preferred, recipe.IconTag, 'r', null);
+                    if (key != null) recipe = data.FindRecipe(key) ?? recipe;
+                    if (original > 0 && recipe.ID > 0) recipes[original] = recipe;
+                } else if (entry.Proto is TechProto tech && (preferred == 1918 || tech.IconTag == "tstarcannon")) {
+                    if (key != null) tech = data.FindTech(key) ?? tech;
+                    tech.Position = new Vector2(80, 8);
+                }
+            }
+
+            foreach (var pair in recipes) AdjustRecipe(pair.Key, pair.Value);
+            if (Items.TryGetValue(9500, out var component)) {
+                component.isRaw = true;
+                if (recipes.TryGetValue(550, out var self) && self.Results?.Length == 1 && self.Results[0] == component.ID)
+                    self.Handcraft = false;
+            }
+            if (Items.TryGetValue(9486, out var server)) {
+                server.Name = "量子服务器群集";
+                server.RefreshTranslation();
+            }
+
+            // 星环 JSON 也会原地修改原版配方和科技中的共享编号。
+            foreach (var recipe in VanillaAndOrbitalRing(data.Access.Recipes())) {
+                if (recipe.Items == null) continue;
+                for (int i = 0; i < recipe.Items.Length; i++)
+                    if (recipe.Items[i] is >= 9480 and <= 9486 && Items.TryGetValue(recipe.Items[i], out var item))
+                        recipe.Items[i] = item.ID;
+            }
+            foreach (var tech in VanillaAndOrbitalRing(data.Access.Techs())) {
+                if (tech.UnlockRecipes == null) continue;
+                for (int i = 0; i < tech.UnlockRecipes.Length; i++)
+                    if (tech.UnlockRecipes[i] is >= 530 and <= 536 && recipes.TryGetValue(tech.UnlockRecipes[i], out var unlock))
+                        tech.UnlockRecipes[i] = unlock.ID;
+            }
+
+            var logistics = data.FindTech(1963);
+            if (logistics != null && recipes.TryGetValue(352, out var sorter)) {
+                sorterRecipe = sorter;
+                logistics.UnlockRecipes = (logistics.UnlockRecipes ?? Array.Empty<int>()).Union(new[] { 120, 160, sorter.ID }).ToArray();
+            }
+            BalanceReceiverProducts();
+        }
+
+        private static void FinalizeUnlocks(ProtoPhaseContext data)
+        {
+            // MMS 的 UnlockByTech 在原版科技刷新后才追加配方。快速组装集装分拣器只由 1963 解锁。
+            var storage = data.FindTech(1607);
+            if (sorterRecipe != null && storage?.UnlockRecipes != null) {
+                storage.UnlockRecipes = storage.UnlockRecipes.Where(id => id != sorterRecipe.ID).ToArray();
+                sorterRecipe.FindPreTech();
+            }
+
+            foreach (var tech in VanillaAndOrbitalRing(data.Access.Techs())) {
+                if (tech.UnlockRecipes == null) continue;
+                if (tech == storage || tech.unlockRecipeArray?.Length != tech.UnlockRecipes.Length) tech.Preload2();
+            }
+        }
+
+        private static void AdjustRecipe(int id, RecipeProto recipe)
+        {
+            if (id is not (>= 530 and <= 542 or 565 or 571 or 572)) return;
+            if (id is >= 538 and <= 542 or 572) {
+                var (inputs, counts) = id switch {
+                    538 => (new[] { ItemId(9482), ItemId(9484), 1802, 6277 }, new[] { 2, 1, 2, 4 }),
+                    539 => (new[] { ItemId(9481), ItemId(9486), 1802, 6277 }, new[] { 3, 1, 2, 4 }),
+                    540 => (new[] { ItemId(9480), ItemId(9484), 1802, 6277 }, new[] { 1, 4, 2, 4 }),
+                    541 => (new[] { ItemId(9487), 1802, 6277 }, new[] { 2, 2, 4 }),
+                    542 => (new[] { ItemId(9485), 7805, 1802, 6277 }, new[] { 1, 2, 2, 4 }),
+                    _ => (new[] { ItemId(9509), 7805, 1802, 6277 }, new[] { 2, 2, 2, 4 })
+                };
+                if (Array.IndexOf(inputs, 0) >= 0) return;
+                recipe.Type = (ERecipeType)9;
+                recipe.Items = inputs;
+                recipe.ItemCounts = counts;
+                return;
+            }
+            recipe.Type = (ERecipeType)10;
+            if (recipe.Items == null || recipe.ItemCounts?.Length != recipe.Items.Length) return;
+            switch (id) {
+                case 533 when recipe.Items.Length >= 2:
+                    recipe.Items[0] = 1206;
+                    recipe.Items[1] = 1404;
+                    recipe.ItemCounts[1] = 1;
+                    break;
+                case 534 when recipe.Items.Length >= 3:
+                    recipe.Items[2] = 7805;
+                    break;
+                case 536 when recipe.Items.Length >= 2:
+                    recipe.Items[0] = 7805;
+                    recipe.Items[1] = 7019;
+                    recipe.ItemCounts[1] = 8;
+                    break;
+            }
         }
     }
 }

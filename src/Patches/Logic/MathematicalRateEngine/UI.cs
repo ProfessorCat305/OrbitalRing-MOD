@@ -1,194 +1,67 @@
 ﻿using HarmonyLib;
 using ProjectOrbitalRing.Utils;
-using System;
-using UnityEngine;
 using UnityEngine.UI;
-using static ProjectOrbitalRing.ProjectOrbitalRing;
 
 namespace ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine
 {
     internal class UI
     {
-        public static StarData curStar;           //编辑巨构建筑页面当前显示的恒星的数据
-        public static DysonSphere curDysonSphere; //戴森球编辑界面正在浏览的戴森球
+        private static Text starLabel, generationLabel;
+        private static string originalStarLabel, originalGenerationLabel, originalTitle;
+        private static int displayedStage;
 
-        public static Text RightDysonTitle;
-        public static Text RightStarPowRatioText;
-        public static Text RightMaxPowGenText;
-        public static Text RightMaxPowGenValueText;
-        public static Text RightDysonBluePrintText;
-        public static void GetDysonVanillaUITexts()
+        [HarmonyPostfix]
+        [HarmonyPatch(typeof(UIDEOverview), nameof(UIDEOverview._OnInit))]
+        public static void InitOverview(UIDEOverview __instance)
         {
-            try
-            {
-                RightDysonTitle = GameObject
-                                 .Find(
-                                      "UI Root/Overlay Canvas/In Game/Windows/Dyson Sphere Editor/Dyson Editor Control Panel/inspector/overview-group/name-text")
-                                 .GetComponent<Text>();
-                RightStarPowRatioText = GameObject
-                                       .Find(
-                                            "UI Root/Overlay Canvas/In Game/Windows/Dyson Sphere Editor/Dyson Editor Control Panel/inspector/overview-group/star-label")
-                                       .GetComponent<Text>();
-                RightMaxPowGenText = GameObject
-                                    .Find(
-                                         "UI Root/Overlay Canvas/In Game/Windows/Dyson Sphere Editor/Dyson Editor Control Panel/inspector/overview-group/gen-label")
-                                    .GetComponent<Text>();
-                RightMaxPowGenValueText = GameObject
-                                         .Find(
-                                              "UI Root/Overlay Canvas/In Game/Windows/Dyson Sphere Editor/Dyson Editor Control Panel/inspector/overview-group/gen-value")
-                                         .GetComponent<Text>();
-                RightDysonBluePrintText = GameObject
-                                         .Find(
-                                              "UI Root/Overlay Canvas/In Game/Windows/Dyson Sphere Editor/Dyson Editor Control Panel/inspector/overview-group/blueprint")
-                                         .GetComponent<Text>();
-                //戴森球+星系名称  恒星光度系数  最大发电性能 最大发电性能的值 戴森球蓝图  
-            }
-            catch (Exception)
-            {
-                //Console.WriteLine("GO Find Group 3 ERROR");
-            }
+            displayedStage = 0;
+            originalTitle = __instance.nameText?.text;
+            starLabel = __instance.transform.Find("star-label")?.GetComponent<Text>();
+            generationLabel = __instance.transform.Find("gen-label")?.GetComponent<Text>();
+            originalStarLabel = starLabel?.text;
+            originalGenerationLabel = generationLabel?.text;
         }
 
-        /// <summary>
-        /// 下面三个是在戴森球界面进行操作时需要重置UI文本、按钮等操作，貌似改游戏本身的stringproto也可以，但是没改
-        /// </summary>
-        /// <param name="__instance"></param>
-        [HarmonyPostfix]
-        [HarmonyPatch(typeof(UIDysonEditor), "_OnOpen")]
-        public static void SetTextOnOpen(UIDysonEditor __instance)
+        [HarmonyPrefix]
+        [HarmonyPatch(typeof(UIDEOverview), nameof(UIDEOverview._OnFree))]
+        public static void RestoreOverview(UIDEOverview __instance)
         {
-            if (__instance.selection.viewDysonSphere != null)
-            {
-                curDysonSphere = __instance.selection.viewDysonSphere;
-            }
-
-            if (__instance.selection.viewStar != null)
-            {
-                RefreshUILabels(__instance.selection.viewStar);
-            }
-            else
-            {
-                RefreshUILabels(__instance.gameData.localStar);
-            }
+            if (displayedStage == 0) return;
+            if (__instance.nameText != null) __instance.nameText.text = originalTitle;
+            if (starLabel != null) starLabel.text = originalStarLabel;
+            if (generationLabel != null) generationLabel.text = originalGenerationLabel;
+            displayedStage = 0;
         }
 
         [HarmonyPostfix]
-        [HarmonyPatch(typeof(UIDysonEditor), "OnViewStarChange")]
-        public static void SetTextOnViewStarChange(UIDysonEditor __instance)
+        [HarmonyPatch(typeof(UIDEOverview), nameof(UIDEOverview._OnUpdate))]
+        public static void UpdateOverview(UIDEOverview __instance)
         {
-            if (__instance.selection.viewDysonSphere != null)
-            {
-                curDysonSphere = __instance.selection.viewDysonSphere;
+            var sphere = __instance.dysonSphere;
+            var history = GameMain.history;
+            if (!EnergyCalculate.IsEngine(sphere?.starData) || history == null) {
+                RestoreOverview(__instance);
+                return;
             }
 
-            if (__instance.selection.viewStar != null)
-            {
-                RefreshUILabels(__instance.selection.viewStar);
+            // 切换巨构时编辑器可以继续显示同一颗恒星，只在阶段发生变化时重写标签。
+            int stage = !history.TechUnlocked(1802) ? 1 : !history.TechUnlocked(1952) ? 2 : !history.TechUnlocked(1960) ? 3 : 4;
+            if (displayedStage != stage) {
+                displayedStage = stage;
+                string title = stage == 1 ? "???".Translate() : (stage == 2 ? "共鸣阵列" : "数学率引擎").TranslateFromJson();
+                if (__instance.nameText != null) __instance.nameText.text = title + " " + sphere.starData.displayName;
+                if (starLabel != null) starLabel.text = "引力系数".TranslateFromJson();
+                if (generationLabel != null) generationLabel.text = stage == 1 ? "???".Translate() : (stage == 2 ? "引力共鸣" : "现实重构").TranslateFromJson();
             }
-            else
-            {
-                RefreshUILabels(__instance.gameData.localStar);
-            }
-
-            //RefreshButtonPos();
-        }
-
-        [HarmonyPostfix]
-        [HarmonyPatch(typeof(UIDysonEditor), "OnSelectionChange")]
-        public static void SetTextOnSelectionChange(UIDysonEditor __instance)
-        {
-            if (__instance.selection.viewDysonSphere != null)
-            {
-                curDysonSphere = __instance.selection.viewDysonSphere;
-            }
-
-            if (__instance.selection.viewStar != null)
-            {
-                RefreshUILabels(__instance.selection.viewStar);
-            }
-            else
-            {
-                RefreshUILabels(__instance.gameData.localStar);
-            }
-        }
-
-        public static void RefreshUILabels(StarData star) //改变UI中显示的文本，不能再叫戴森球了。另外改变新增的设置巨构建筑类型的按钮的状态
-        {
-            try
-            {
-                if (!ProjectOrbitalRing.MoreMegaStructureCompatibility)
-                {
-                    if (star == null) return;
-                    curStar = star;
-                    int idx = star.id - 1;
-                    idx = idx < 0 ? 0 : (idx > 999 ? 999 : idx);
-
-
-                    //RightStarPowRatioText.text = "恒星功效系数".Translate();
-                    //RightMaxPowGenText.text = "最大工作效率".Translate();
-                    //RightDysonBluePrintText.text = "巨构建筑蓝图".Translate();
-
-                    if (curStar.type == EStarType.BlackHole)
-                    {
-                        RightStarPowRatioText.text = "引力系数".TranslateFromJson();
-
-                        if (!GameMain.history.TechUnlocked(1802))
-                        {
-                            RightDysonTitle.text = "???".Translate() + " " + star.displayName;
-                            RightMaxPowGenText.text = "???".Translate();
-                        }
-                        else if (!GameMain.history.TechUnlocked(1952))
-                        {
-                            RightDysonTitle.text = "共鸣阵列".TranslateFromJson() + " " + star.displayName;
-                            RightMaxPowGenText.text = "引力共鸣".TranslateFromJson();
-                        }
-                        else
-                        {
-                            RightDysonTitle.text = "数学率引擎".TranslateFromJson() + " " + star.displayName;
-                            RightMaxPowGenText.text = "现实重构".TranslateFromJson();
-                        }
-                    }
-                }
-            }
-            catch (Exception) { }
-        }
-
-        [HarmonyPostfix]
-        [HarmonyPatch(typeof(UIDEOverview), "_OnUpdate")]
-        public static void UIValueUpdate()
-        {
-            try {
-                if (curStar.type == EStarType.BlackHole) {
-                    if (ProjectOrbitalRing.MoreMegaStructureCompatibility) {
-                        try {
-                            // 使用反射动态获取类型
-                            var mmType = Type.GetType("MoreMegaStructure.MoreMegaStructure, MoreMegaStructure");
-                            var starMegaType = mmType?.GetField("StarMegaStructureType")?.GetValue(null) as int[];
-
-                            if (starMegaType?[curStar.index] != 0) {
-                                return; // 如果是更多巨构mod的其他巨构，则跳过数学率引擎的处理
-                            }
-                        } catch (Exception ex) {
-                        }
-                    }
-                    long DysonEnergy = (curDysonSphere.energyGenCurrentTick - curDysonSphere.energyReqCurrentTick);
-
-                    if (!GameMain.history.TechUnlocked(1802)) {
-                        RightMaxPowGenValueText.text = Capacity2Str(DysonEnergy) + "?";
-                    } else if (!GameMain.history.TechUnlocked(1952)) {
-                        RightMaxPowGenValueText.text = Capacity2Str(DysonEnergy) + " g";
-                    } else if (!GameMain.history.TechUnlocked(1960)) {
-                        RightMaxPowGenValueText.text = Capacity2Str(DysonEnergy / 10000) + "休谟".TranslateFromJson();
-                    } else {
-                        long ThirdLevelEnergy = DysonEnergy - EnergyCalculate.SecondLevelEnergy;
-                        double coefficient = ThirdLevelEnergy / EnergyCalculate.ThirdLevelRatio;
-                        RightMaxPowGenValueText.text = Capacity2Str((long)((EnergyCalculate.SecondLevelEnergy / 10000) * coefficient)) + "休谟".TranslateFromJson();
-                        //RightMaxPowGenValueText.text = coefficient.ToString() + "休谟";
-                    }
-                }
-            } catch (Exception) {
-                //Debug.LogWarning("Unable to edit the DysonUI's PowerGen Value.");
-            }
+            if (__instance.genEnergyText == null) return;
+            long energy = sphere.energyGenCurrentTick - sphere.energyReqCurrentTick;
+            long second = EnergyCalculate.SecondLevelEnergy;
+            __instance.genEnergyText.text = stage switch {
+                1 => Capacity2Str(energy) + "?",
+                2 => Capacity2Str(energy) + " g",
+                3 => Capacity2Str(energy / 10000) + "休谟".TranslateFromJson(),
+                _ => Capacity2Str((long)((second / 10000) * ((energy - second) / EnergyCalculate.ThirdLevelRatio))) + "休谟".TranslateFromJson()
+            };
         }
 
         public static string Capacity2Str(long capacityPerSecond)
@@ -251,68 +124,27 @@ namespace ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine
 
         [HarmonyPostfix]
         [HarmonyPatch(typeof(UIDELayerPanel), nameof(UIDELayerPanel.OnLayerAddClick))]
-        public static void UIDELayerPanel_OnLayerAddClick_Patch(UIDELayerPanel __instance)
+        public static void OnLayerAdded(UIDELayerPanel __instance)
         {
-            if (__instance.editor.selection.viewStar.type == EStarType.BlackHole) {
-                if (ProjectOrbitalRing.MoreMegaStructureCompatibility) {
-                    try {
-                        // 使用反射动态获取类型
-                        var mmType = Type.GetType("MoreMegaStructure.MoreMegaStructure, MoreMegaStructure");
-                        var starMegaType = mmType?.GetField("StarMegaStructureType")?.GetValue(null) as int[];
-
-                        if (starMegaType?[curStar.index] != 0) {
-                            return; // 如果是更多巨构mod的其他巨构，则跳过数学率引擎的处理
-                        }
-                    } catch (Exception ex) {
-                    }
-                }
-                if (!GameMain.history.TechUnlocked(1960)) {
-                    DysonSphereLayer[] layersIdBased = __instance.editor.selection.viewDysonSphere.layersIdBased;
-                    for (int i = 1; i <= __instance.layerButtons.Length - 1; i++) {
-                        if (layersIdBased[i] == null || layersIdBased[i].id == 0) {
-                            return;
-                        }
-                    }
-                    // 数学率引擎因三阶时三阶前的层将无法再吸附游离帆，因此三阶前创建10层会弹窗警告
-                    UIMessageBox.Show("真通关三阶前粘贴蓝图标题".TranslateFromJson(), "真通关三阶前粘贴蓝图描述".TranslateFromJson(), "确定".TranslateFromJson(), 3, null);
-                }
-
-            }
+            WarnIfFull(__instance?.editor?.selection?.viewDysonSphere);
         }
 
         [HarmonyPostfix]
         [HarmonyPatch(typeof(DysonBlueprintData), nameof(DysonBlueprintData.FromBase64String))]
-        public static void UIDELayerPanel_UpdateIndexButtons_Patch(DysonBlueprintData __instance, DysonSphere sphere, DysonBlueprintDataIOError __result)
+        public static void OnBlueprintImported(DysonSphere sphere, DysonBlueprintDataIOError __result)
         {
-            if (__result != DysonBlueprintDataIOError.OK) {
-                return;
-            }
-            if (sphere.starData.type == EStarType.BlackHole) {
-                if (ProjectOrbitalRing.MoreMegaStructureCompatibility) {
-                    try {
-                        // 使用反射动态获取类型
-                        var mmType = Type.GetType("MoreMegaStructure.MoreMegaStructure, MoreMegaStructure");
-                        var starMegaType = mmType?.GetField("StarMegaStructureType")?.GetValue(null) as int[];
+            if (__result == DysonBlueprintDataIOError.OK) WarnIfFull(sphere);
+        }
 
-                        if (starMegaType?[curStar.index] != 0) {
-                            return; // 如果是更多巨构mod的其他巨构，则跳过数学率引擎的处理
-                        }
-                    } catch (Exception ex) {
-                    }
-                }
-                if (!GameMain.history.TechUnlocked(1960)) {
-                    DysonSphereLayer[] layersIdBased = sphere.layersIdBased;
-                    // 固定最多10层应该可以直接写死的吧？
-                    for (int i = 1; i <= 10; i++) {
-                        if (layersIdBased[i] == null || layersIdBased[i].id == 0) {
-                            return;
-                        }
-                    }
-                    // 数学率引擎因三阶时三阶前的层将无法再吸附游离帆，因此三阶前粘贴10层蓝图会弹窗警告
-                    UIMessageBox.Show("真通关三阶前粘贴蓝图标题".TranslateFromJson(), "真通关三阶前粘贴蓝图描述".TranslateFromJson(), "确定".TranslateFromJson(), 3, null);
-                }
-
-            }
+        private static void WarnIfFull(DysonSphere sphere)
+        {
+            if (!EnergyCalculate.IsEngine(sphere?.starData) || GameMain.history?.TechUnlocked(1960) != false) return;
+            // 三阶前建成的层在三阶无法再吸附游离帆。
+            var layers = sphere.layersIdBased;
+            if (layers == null || layers.Length <= 10) return;
+            for (int i = 1; i <= 10; i++)
+                if (layers[i] == null || layers[i].id == 0) return;
+            UIMessageBox.Show("真通关三阶前粘贴蓝图标题".TranslateFromJson(), "真通关三阶前粘贴蓝图描述".TranslateFromJson(), "确定".TranslateFromJson(), 3, null);
         }
     }
 }

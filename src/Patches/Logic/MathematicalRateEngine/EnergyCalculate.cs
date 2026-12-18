@@ -1,10 +1,8 @@
 ﻿using HarmonyLib;
 using ProjectOrbitalRing.Utils;
-using System;
-using System.Collections.Generic;
+using DSPCore;
 using System.IO;
 using UnityEngine;
-using static ProjectOrbitalRing.ProjectOrbitalRing;
 
 namespace ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine
 {
@@ -17,28 +15,19 @@ namespace ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine
 
         public static readonly double ThirdLevelRatio = 150000000.0;
 
+        internal static bool IsEngine(StarData star) => star?.type == EStarType.BlackHole && star.index >= 0 &&
+            MegaStructures.GetAssignedKey(star.index) == MegaStructures.VanillaDysonSphereKey;
+
+        internal static void OnAssigned(DysonSphere sphere)
+        {
+            if (IsEngine(sphere?.starData) && !Multiplayer.IsClient) sphere.swarm?.RemoveSailsByOrbit(-1);
+        }
+
         [HarmonyPostfix]
         [HarmonyPatch(typeof(DysonSphere), "BeforeGameTick")]
         public static void BeforeGameTickPostPatch(ref DysonSphere __instance)
         {
-            if (!GameMain.history.TechUnlocked(1952)) {
-                return; // 未解锁数学率引擎二阶
-            }
-            if (__instance.starData.type != EStarType.BlackHole) {
-                return; // 仅修改黑洞恒星的戴森球
-            }
-            if (ProjectOrbitalRing.MoreMegaStructureCompatibility) {
-                try {
-                    // 使用反射动态获取类型
-                    var mmType = Type.GetType("MoreMegaStructure.MoreMegaStructure, MoreMegaStructure");
-                    var starMegaType = mmType?.GetField("StarMegaStructureType")?.GetValue(null) as int[];
-
-                    if (starMegaType?[__instance.starData.index] != 0) {
-                        return; // 如果是巨构类型，则不修改
-                    }
-                } catch (Exception ex) {
-                }
-            }
+            if (!IsEngine(__instance?.starData) || GameMain.history?.TechUnlocked(1952) != true) return;
             //二阶及以上数学率引擎不计算游离帆的功率
             __instance.energyGenCurrentTick = (long)((double)(__instance.energyGenOriginalCurrentTick - __instance.energyGenCurrentTick_Swarm) * __instance.energyDFHivesDebuffCoef);
         }
@@ -51,25 +40,8 @@ namespace ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine
         [HarmonyPatch(typeof(UIDEPowerDesc), "UpdateUI")]
         public static void UIDEPowerDescUpdateUIPostPatch(ref UIDEPowerDesc __instance)
         {
-            int StarIndex = __instance.dysonSphere.starData.index;
-            if (!GameMain.history.TechUnlocked(1952)) {
-                return; // 未解锁数学率引擎二阶
-            }
-            if (__instance.dysonSphere.starData.type != EStarType.BlackHole) {
-                return; // 仅修改黑洞恒星的戴森球
-            }
-            if (ProjectOrbitalRing.MoreMegaStructureCompatibility) {
-                try {
-                    // 使用反射动态获取类型
-                    var mmType = Type.GetType("MoreMegaStructure.MoreMegaStructure, MoreMegaStructure");
-                    var starMegaType = mmType?.GetField("StarMegaStructureType")?.GetValue(null) as int[];
-
-                    if (starMegaType?[__instance.dysonSphere.starData.index] != 0) {
-                        return; // 如果是巨构类型，则不修改
-                    }
-                } catch (Exception ex) {
-                }
-            }
+            if (!IsEngine(__instance?.dysonSphere?.starData) || GameMain.history?.TechUnlocked(1952) != true ||
+                __instance.sb == null || __instance.valueText4 == null) return;
             var _this = __instance;
             long num5 = (_this.dysonSphere.energyGenOriginalCurrentTick - _this.dysonSphere.energyGenCurrentTick_Swarm - _this.dysonSphere.energyGenCurrentTick) * 60L;
             StringBuilderUtility.WriteKMG(_this.sb, 8, -num5, true);
@@ -79,34 +51,16 @@ namespace ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine
 
         public static void MathematicalRateEngineRemoveSails()
         {
-            if (GameMain.galaxy == null) {
-                return;
-            }
-            for (int i = 0; i < GameMain.galaxy.stars.Length; i++) {
-                StarData star = GameMain.galaxy.stars[i];
-                if (star.type != EStarType.BlackHole) continue;
-                if (ProjectOrbitalRing.MoreMegaStructureCompatibility) {
-                    try {
-                        // 使用反射动态获取类型
-                        var mmType = Type.GetType("MoreMegaStructure.MoreMegaStructure, MoreMegaStructure");
-                        var starMegaType = mmType?.GetField("StarMegaStructureType")?.GetValue(null) as int[];
-                        if (starMegaType?[star.index] != 0) {
-                            continue; // 如果是巨构类型，则不修改
-                        }
-                    } catch (Exception ex) {
-                    }
-                }
-                for (int j = 0; j < GameMain.data.dysonSpheres.Length; j++) {
-                    if (GameMain.data.dysonSpheres[j] == null) continue;
-                    if (GameMain.data.dysonSpheres[j].starData.index == star.index) {
-                        GameMain.data.dysonSpheres[j].swarm.RemoveSailsByOrbit(-1);
-                        MathematicalRateEngineStarIndex = star.index;
-                        if (MathematicalRateEngineDysonSphere == null) {
-                            MathematicalRateEngineDysonSphere = GameMain.data.dysonSpheres[j];
-                        }
-                    }
-                }
-
+            var spheres = GameMain.data?.dysonSpheres;
+            if (spheres == null) return;
+            MathematicalRateEngineDysonSphere = null;
+            MathematicalRateEngineStarIndex = -1;
+            foreach (var sphere in spheres) {
+                if (!IsEngine(sphere?.starData)) continue;
+                sphere.swarm?.RemoveSailsByOrbit(-1);
+                if (MathematicalRateEngineDysonSphere != null) continue;
+                MathematicalRateEngineDysonSphere = sphere;
+                MathematicalRateEngineStarIndex = sphere.starData.index;
             }
         }
 
@@ -130,7 +84,7 @@ namespace ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine
         [HarmonyPatch(typeof(DysonSphereLayer), nameof(DysonSphereLayer.GameTick))]
         public static bool DysonSphereLayer_GameTick_Patch(DysonSphereLayer __instance)
         {
-            if (__instance.dysonSphere.starData.type == EStarType.BlackHole) {
+            if (IsEngine(__instance?.dysonSphere?.starData)) {
                 bool flag = false;
                 for (int i = 0; i < SecondLevelLayer.Length; i++) {
                     if (SecondLevelLayer[i] != 0 && SecondLevelLayer[i] == __instance.id) {

@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using ProjectOrbitalRing.Utils;
 
 namespace ProjectOrbitalRing.Patches.Logic.AddVein
 {
@@ -254,23 +253,23 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
 
         public struct ThemeData
         {
-            public readonly int[] VeinId;
+            public readonly int[] VeinIndices;
             public readonly int[] VeinSpot;
             public readonly float[] VeinCount;
             public readonly float[] VeinOpacity;
-            public readonly int[] VanillaRareVeins;
+            public readonly int[] VanillaRareIndices;
             public readonly float[] VanillaRareSettings;
             public readonly int[] RareVeins;
             // 第一参数初始星该矿脉出现概率，第二参数其他星该矿脉出现概率，随机0到1小于第三参数则矿点加1，最多12个矿点，第四参数，储量和误差都是1f - Mathf.Pow(1f - 四参数, p);p由恒星决定，规律不明
             public readonly float[] RareSettings;
 
-            public ThemeData(int[] veinId, int[] veinSpot, float[] veinCount, float[] veinOpacity, int[] vanillaRareVeins, float[] vanillaRareSettings, int[] rareVeins, float[] rareSettings)
+            public ThemeData(int[] veinIndices, int[] veinSpot, float[] veinCount, float[] veinOpacity, int[] vanillaRareIndices, float[] vanillaRareSettings, int[] rareVeins, float[] rareSettings)
             {
-                VeinId = veinId;
+                VeinIndices = veinIndices;
                 VeinSpot = veinSpot;
                 VeinCount = veinCount;
                 VeinOpacity = veinOpacity;
-                VanillaRareVeins = vanillaRareVeins;
+                VanillaRareIndices = vanillaRareIndices;
                 VanillaRareSettings = vanillaRareSettings;
                 RareVeins = rareVeins;
                 RareSettings = rareSettings;

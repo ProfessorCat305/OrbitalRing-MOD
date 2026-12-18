@@ -8,12 +8,11 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using OrbitalRingStorageData = ProjectOrbitalRing.Patches.Logic.OrbitalRing.OrbitalRingStorage;
-using static ProjectOrbitalRing.Patches.UI.Utils.MyWindowCtl;
 using static ProjectOrbitalRing.Patches.UI.Utils.Util;
 
 namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
 {
-    public class UIOrbitalRingStorageWindow : ManualBehaviour, IPointerDownHandler
+    public class UIOrbitalRingStorageWindow : DSPCore.UiWindow, IPointerDownHandler
     {
         private const float WindowPadding = 30f;
         private const float ScreenMargin = 12f;
@@ -134,8 +133,14 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
 
         private static string T(string suffix) => ("OrbitalRingStorageWindow" + suffix).TranslateFromJson();
 
-        internal static UIOrbitalRingStorageWindow CreateWindow() =>
-            CreateWindow<UIOrbitalRingStorageWindow>("UIOrbitalRingStorageWindow", T("Title"));
+        internal static UIOrbitalRingStorageWindow CreateWindow()
+        {
+            DSPCore.UiWindow.InitBaseObject();
+            return DSPCore.UiWindowManager.CreateWindow<UIOrbitalRingStorageWindow>("UIOrbitalRingStorageWindow", T("Title"));
+        }
+
+        // 背包打开后由 LayoutWindow 按屏幕可用空间定位。
+        protected override void _OnOpen() { }
 
         internal void OpenWindow(int planetId, int ringIndex)
         {
@@ -148,15 +153,15 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
             _lastHandCount = -1;
             _lastHandInc = -1;
             _search.SetTextWithoutNotify("");
-            MyWindowCtl.OpenWindow(this);
+            Open();
             OpenInventory();
             LayoutWindow();
-            if (MultiplayerSync.IsClient) MultiplayerSync.Send(new OrbitalRingPlanetLoadRequest(planetId));
+            if (DSPCore.Multiplayer.IsClient) DSPCore.Multiplayer.RequestPlanetData(MultiplayerSync.PlanetDataId, planetId);
         }
 
         public override void _OnCreate()
         {
-            _window = GetRectTransform(this);
+            _window = GetComponent<RectTransform>();
             _window.anchorMin = _window.anchorMax = new Vector2(0.5f, 0.5f);
             _window.pivot = new Vector2(0f, 1f);
             _window.sizeDelta = new Vector2(Width, MinimumHeight);
@@ -573,7 +578,7 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
             Vector2 pickerCenter = parent.InverseTransformPoint(picker.TransformPoint(picker.rect.center));
             Vector2 position = picker.anchoredPosition + (bounds.center + centerOffset - pickerCenter);
             _pickerOpen = true;
-            UIItemPicker.Popup(position, item => {
+            DSPCore.Pickers.OpenItem(position, item => {
                 _pickerOpen = false;
                 if (_pickerDragHandle != null) _pickerDragHandle.SetActive(false);
                 if (active && item != null) SelectItem(item.ID);
@@ -618,7 +623,7 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
             OrbitalRingStorageData storage = GetCurrentStorage();
             if (storage == null || player == null || player.inhandItemId <= 0 || player.inhandItemCount <= 0) return;
 
-            if (NebulaAPI.NebulaModAPI.IsMultiplayerActive) {
+            if (DSPCore.Multiplayer.IsMultiplayerActive) {
                 MultiplayerTransfers.Deposit(_planetId, _ringIndex, player);
                 RefreshStorage();
                 return;
@@ -667,7 +672,7 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
             Player player = GameMain.mainPlayer;
             OrbitalRingStorageData storage = GetCurrentStorage();
             if (storage == null || player == null || player.inhandItemCount > 0) return;
-            if (NebulaAPI.NebulaModAPI.IsMultiplayerActive) {
+            if (DSPCore.Multiplayer.IsMultiplayerActive) {
                 MultiplayerTransfers.Withdraw(_planetId, _ringIndex, itemId, requestedCount, player);
                 RefreshStorage();
                 return;
@@ -731,7 +736,7 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
                 Kind = 1, PlanetId = _planetId, RingId = _ringIndex, ItemId = _selectedItemId,
                 Value = limit == OrbitalRingStorageCalculate.GetDefaultItemStorageLimit(_selectedItemId) ? -1 : limit
             };
-            if (MultiplayerSync.IsClient) {
+            if (DSPCore.Multiplayer.IsClient) {
                 _limitInput.SetTextWithoutNotify(limit.ToString());
                 RefreshApplyButton();
                 MultiplayerSync.Send(setting);

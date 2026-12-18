@@ -2,23 +2,23 @@
 
 ## 联机原则
 
-联机双方应使用相同的游戏版本、模组版本和影响玩法的配置。适配沿用 Nebula 的建筑操作与工厂传输，在这些入口之外补传星环自己的状态。
+联机双方应使用相同的游戏版本、模组版本和影响玩法的配置。星环通过 `DSPCore.Multiplayer` 注册同步操作。联机时由 `DSPCore.NebulaAdapter` 传输数据。
 
 相同输入可以推导的生产、自动搬运和运行结果仍由各端计算。允许不影响正常游玩的短暂库存或显示偏差，不做逐帧校准。新增联机功能时，先区分玩家操作、载入所需的额外状态和日常计算；只有前两类需要额外数据包。随机科技结果等无法保证各端独立得到相同结果的持久状态，由主机确认后发送。
 
 | 变化 | 处理方式 | 主要入口 |
 | --- | --- | --- |
-| 玩家加入 | 游戏就绪后请求一次全局状态，包括额外科技效果、恒星光度、星门和数学率引擎记录 | `MultiplayerSync` |
-| 载入星球 | 在原有星球包后附加星环、共享空间、制造台插件、温室堆叠关系和无尽水罐记录；工厂载入完成后导入 | `MutliPlayerPacket`、`AssemblerModuleNetwork` |
+| 玩家加入 | `mod.RegisterModSyncWhenWorldReady` 在握手时核对星环版本。星系就绪后，DSPCore 会先清理旧状态，再调用 `ImportWhenWorldReady` 导入主机的多产物停产设置。如果主机已有星系，还会导入额外科技效果、恒星光度、星门和数学率引擎记录 | `MultiplayerSync` |
+| 载入星球 | DSPCore 自动请求星球快照，等工厂就绪后导入星环、共享空间、制造台插件、温室堆叠关系和无尽水罐记录 | `MultiplayerSync.ExportPlanet`、`MultiplayerSync.ImportPlanet` |
 | 打开共享空间窗口 | 请求所在星球的最新附加快照 | `UIOrbitalRingStorageWindow.OpenWindow` |
 | 装卸插件、主动存入乾坤物品 | 发起端预留物品，主机确认实际接收量，仅向操作者返还剩余物；另行广播建筑或库存状态 | `MultiplayerTransfers` |
-| 修改共享开关或储量上限 | 发送目标值，主机转发；接收端直接应用，不再次发送 | `MultiplayerStorage` |
-| 修改生态温室配方 | 发送联动操作；远端更新配方时不向本地玩家返还原料 | `SyncFarmAssemblerRecipes`、`SyncFarmRecipesProcessor` |
-| 原有巨型制造台、星球特质等操作包 | 主机转发给其余玩家，并抑制原版建筑操作重放时的再次发送 | `MutliPlayerPacket` |
+| 修改共享开关或储量上限 | 主机校验通过后，给目标值加上版本号并发给所有客户端，包括发起者。如果载入时收到的操作比快照新，客户端会重新请求快照 | `MultiplayerStorage` |
+| 修改生态温室配方 | 发送联动操作；远端更新配方时不向本地玩家返还原料 | `SyncFarmAssemblerRecipes`、`MultiplayerSync.ApplyFarmRecipe` |
+| 巨型制造台、星球特质等操作 | 客户端通过 `SendStateChange` 把操作发给主机。主机校验并应用后，DSPCore 自动转发给其余客户端，重放远端操作时会跳过发送 | `MultiplayerOperations.cs` 中的 `RegisterStateChange` |
 
 玩家背包只在操作发起端扣除或接收回执，状态广播本身不能生成玩家物品。由 Nebula 重放的拆除操作按包作者返还插件，不能使用主机玩家的背包。收到重复回执时不再次发物品。会话结束会清理请求和载入缓存；尚未收到回执的物品不自动退款，以免已入库的物品被复制，因此操作提交期间断线仍可能丢失未确认的返还。
 
-磁盘存档保持原布局。网络格式变化时递增 `MultiplayerSync.ProtocolVersion`；该值附加到 Nebula 握手版本，双方必须一致。星球快照只替换目标星球的星环与插件；其中温室堆叠关系和无尽水罐记录复用现有全局导出格式。
+星环沿用原有二进制字段顺序，通过 `mod.Save` 在 `CoreLoadOrder.Preload` 阶段读档。DSPCore 会优先加载 `.dspcore` 中的星环数据块。缺少这个块时，DSPCore 会按原 GUID 从同名 `.moddsv` 读取最多 64 MiB 的星环数据。联机版本取自 `src/ProjectOrbitalRing.cs` 中的 `VERSION`，修改网络格式或收发方式时要同步更新版本号，避免旧版玩家入房后漏收操作。星球快照只替换目标星球的星环与插件。温室堆叠关系和无尽水罐记录沿用全局导出格式。
 
 ## 多语言词表
 
@@ -34,7 +34,7 @@
 | Deutsch | 1031 | `DEDE` |
 | 日本語 | 1041 | `JAJP` |
 
-`TranslateUtils` 读取这一份词表，将五种语言注册到 CommonAPI，并按当前游戏语言返回译文；未知键沿用原有行为，直接返回输入。自建界面沿用现有的 `TranslateFromJson()` 调用方式。
+`TranslateUtils` 读取词表，通过 DSPCore 的 `LocalizationTable` 注册五种语言。查询时，`ModResources` 会优先使用玩家为当前语言提供的译文。词表中没有的键会原样返回。自建界面沿用现有的 `TranslateFromJson()` 调用方式。
 
 维护词表时必须同时更新五种语言，保留格式占位符、富文本标签、游戏数值与操作条件。翻译修正包含既有译文的含义、数值和富文本格式问题。新增键直接加入同一份词表，不拆分语言文件。完成后静态核对键是否重复、五种语言字段、占位符与富文本结构。
 

@@ -18,10 +18,7 @@ namespace ProjectOrbitalRing.Patches.UI.Module
         /// <summary>拆除/升降级工具使用的“插件”勾选框状态；勾选框尚未创建时视为未勾选。</summary>
         public static bool IsModuleChecked => _uiMoudleCheckbox != null && _uiMoudleCheckbox.IsChecked;
 
-        [HarmonyPatch(typeof(VFPreload), "InvokeOnLoadWorkEnded")]
-        [HarmonyPostfix]
-        [HarmonyPriority(0)]
-        public static void VFPreload_InvokeOnLoadWorkEnded_Postfix()
+        internal static void CreateModuleCheckbox()
         {
             bool flag = UIBuildMenuGroupPatch._obj == null;
             if (flag) {

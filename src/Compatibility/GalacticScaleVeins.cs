@@ -170,7 +170,7 @@ namespace ProjectOrbitalRing.Compatibility
 
         private static void AddThemeResources(GSVeinSettings settings, ThemeProto theme, GSPlanet body, bool birthStar)
         {
-            int resourceArrayLength = AddVeinPatches.VeinTypeCount + 1;
+            int resourceArrayLength = DSPCore.Veins.GetActiveVeinTypeCount() + 1;
             var spots = new int[resourceArrayLength];
             var counts = new float[resourceArrayLength];
             var richness = new float[resourceArrayLength];
@@ -234,7 +234,7 @@ namespace ProjectOrbitalRing.Compatibility
 
         private static void AddMissingResourceType(GSVeinSettings settings, EVeinType type, int spots, int count, float richness, bool rare = false)
         {
-            bool singlePoint = IsSinglePoint(type);
+            bool singlePoint = OrbitalVeins.IsSinglePoint(type);
             if (settings.VeinTypes.Any(vein => vein.type == type))
             {
                 return;
@@ -245,11 +245,6 @@ namespace ProjectOrbitalRing.Compatibility
                 settings.VeinTypes.Add(GSVeinType.Generate(type, spots, spots, richness, richness,
                         singlePoint ? 1 : count, singlePoint ? 1 : count, rare));
             }
-        }
-
-        internal static bool IsSinglePoint(EVeinType type)
-        {
-            return type == EVeinType.Oil || type == EVeinType.DeepMagma || type == EVeinType.Ice;
         }
 
         public static void EnsureGeneratedResources(GSPlanet gsPlanet)
@@ -275,7 +270,7 @@ namespace ProjectOrbitalRing.Compatibility
 
             bool birthStar = GS2.GetGSStar(planet.star).Bodies.Contains(GSSettings.BirthPlanet);
             bool allowRares = AllowsRareResources(birthStar);
-            int resourceArrayLength = AddVeinPatches.VeinTypeCount + 1;
+            int resourceArrayLength = DSPCore.Veins.GetActiveVeinTypeCount() + 1;
             var birthSpots = new int[resourceArrayLength];
             ApplyBirthResources(gsPlanet, birthStar, birthSpots, new float[resourceArrayLength], new float[resourceArrayLength]);
             GSVeinSettings requiredResources = GetRequiredResources(gsPlanet, planet.star.type, birthStar);
@@ -306,7 +301,7 @@ namespace ProjectOrbitalRing.Compatibility
                     continue;
                 }
 
-                int count = IsSinglePoint(type) ? 1 : Math.Max(1, requirement.count);
+                int count = OrbitalVeins.IsSinglePoint(type) ? 1 : Math.Max(1, requirement.count);
                 int amount = GetRequiredAmount(planet, type, requirement.richness);
                 Vector3 center = Vector3.zero;
                 List<Vector3> planned = null;
@@ -376,7 +371,7 @@ namespace ProjectOrbitalRing.Compatibility
 
         private static int GetRequiredAmount(PlanetData planet, EVeinType type, float richness)
         {
-            bool singlePoint = IsSinglePoint(type);
+            bool singlePoint = OrbitalVeins.IsSinglePoint(type);
             if (!singlePoint && DSPGame.GameDesc.resourceMultiplier >= 99.5f)
             {
                 return 1000000000;
@@ -400,7 +395,7 @@ namespace ProjectOrbitalRing.Compatibility
             float minimumHeight, List<VeinData> occupied, List<Vector3> planned, System.Random random,
             ref int placementBudget, out Vector3 result)
         {
-            bool singlePoint = IsSinglePoint(type);
+            bool singlePoint = OrbitalVeins.IsSinglePoint(type);
             float spacing = singlePoint ? ExtractorSpacing : VeinNodeSpacing;
             Vector3 axis = Math.Abs(center.y) < 0.9f ? Vector3.up : Vector3.right;
             Vector3 tangent = Vector3.Cross(center, axis).normalized;
@@ -430,7 +425,7 @@ namespace ProjectOrbitalRing.Compatibility
                 Vector3 point = direction * height;
                 bool collision = false;
                 foreach (var existing in occupied) {
-                    float separation = singlePoint || IsSinglePoint(existing.type) ? ExtractorSpacing : spacing;
+                    float separation = singlePoint || OrbitalVeins.IsSinglePoint(existing.type) ? ExtractorSpacing : spacing;
                     if ((point - existing.pos).sqrMagnitude < separation * separation) {
                         collision = true;
                         break;

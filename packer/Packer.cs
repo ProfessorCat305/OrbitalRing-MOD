@@ -13,6 +13,13 @@ namespace ProjectOrbitalRing
         internal static void Main()
         {
             string releasePath = Path.Combine(SolutionPath, "release");
+            string pluginsPath = Path.Combine(releasePath, "plugins");
+            string bundledNewtonsoft = Path.Combine(pluginsPath, "Newtonsoft.Json.dll");
+            if (File.Exists(bundledNewtonsoft)) File.Delete(bundledNewtonsoft);
+
+            string resourceDll = Path.Combine(pluginsPath, "ProjectOrbitalRing.Resource.dll");
+            if (!File.Exists(resourceDll))
+                throw new FileNotFoundException("Missing companion resource assembly in release/plugins.", resourceDll);
 
             foreach (string path in Directory.GetFiles(releasePath, "*.zip").Where(File.Exists)) File.Delete(path);
 
@@ -47,6 +54,6 @@ namespace ProjectOrbitalRing
         public string Description { get; set; } = "构建星环，探索宇宙。Constructing the Orbital Ring, Exploring the Universe.";
 
         [JsonProperty("dependencies")]
-        public string[] Dependencies { get; set; } = { "CommonAPI-CommonAPI-1.6.5", "nebula-NebulaMultiplayerModApi-2.1.0", };
+        public string[] Dependencies { get; set; } = { "DSPModding-DSPCore-0.2.0" };
     }
 }

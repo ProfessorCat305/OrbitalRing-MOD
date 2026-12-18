@@ -178,7 +178,7 @@ namespace ProjectOrbitalRing.Patches.Logic.AssemblerModule
                     if (!flag3) {
                         bool flag4 = ShouldModuleButtonActive(ptr.recipeType, ptr.recipeId, ptr.speed);
                         if (flag4) {
-                            if (NebulaAPI.NebulaModAPI.IsMultiplayerActive) {
+                            if (DSPCore.Multiplayer.IsMultiplayerActive) {
                                 MultiplayerTransfers.Install(__instance.factorySystem, entityData.assemblerId, GameMain.mainPlayer, fromPackage, itemBundle);
                                 return;
                             }
@@ -263,7 +263,7 @@ namespace ProjectOrbitalRing.Patches.Logic.AssemblerModule
         /// <param name="player">实际操作者，省略时为本地玩家。</param>
         internal static void SetEmpty(FactorySystem factorySystem, int assemblerId, bool pop = true, Player player = null)
         {
-            if (NebulaAPI.NebulaModAPI.IsMultiplayerActive) {
+            if (DSPCore.Multiplayer.IsMultiplayerActive) {
                 MultiplayerTransfers.Remove(factorySystem, assemblerId, player ?? GameMain.mainPlayer, !pop);
                 return;
             }
@@ -286,7 +286,6 @@ namespace ProjectOrbitalRing.Patches.Logic.AssemblerModule
                     AssemblerModulePatches.AssemblerModuleData[factorySystem][assemblerId] = new AssemblerModuleData {
                         NeedCount = AssemblerModuleData.NeedCount
                     };
-                    //SyncAssemblerModuleData.Sync(planetId, assemblerId, AssemblerModuleData);
                 }
             }
         }

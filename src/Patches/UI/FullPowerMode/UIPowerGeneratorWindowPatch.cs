@@ -20,10 +20,7 @@ namespace ProjectOrbitalRing.Patches.UI.FullPowerMode
 
         private static UIFullPowerMode _uiFullPowerMode;
 
-        [HarmonyPatch(typeof(VFPreload), "InvokeOnLoadWorkEnded")]
-        [HarmonyPostfix]
-        [HarmonyPriority(0)]
-        public static void VFPreload_InvokeOnLoadWorkEnded_Postfix()
+        internal static void CreatePowerSwitch()
         {
             bool flag = UIPowerGeneratorWindowPatch._obj == null;
             if (flag) {

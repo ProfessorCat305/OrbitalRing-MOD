@@ -29,10 +29,7 @@ namespace ProjectOrbitalRing.Patches.UI.OrbitalRingStorage
 
         private static Sprite _tagNotSelectedSprite;
 
-        [HarmonyPatch(typeof(VFPreload), "InvokeOnLoadWorkEnded")]
-        [HarmonyPostfix]
-        [HarmonyPriority(0)]
-        public static void VFPreload_InvokeOnLoadWorkEnded_Postfix()
+        internal static void CreateShareControls()
         {
             bool flag = UIStationWindowPatch._obj == null;
             if (flag) {

@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
-using static ProjectOrbitalRing.ProjectOrbitalRing;
+using DSPCore;
 using HarmonyLib;
-using ProjectOrbitalRing.Utils;
 using UnityEngine;
 
 // ReSharper disable CommentTypo
@@ -16,226 +15,6 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
 {
     public static partial class AddVeinPatches
     {
-        internal const sbyte VeinTypeCount = 20;
-
-        private static readonly Color32[] VeinColors =
-        {
-            new Color(0.538f, 0.538f, 0.538f), // Default
-            new Color(0.288f, 0.587f, 0.858f), // 铁 1
-            new Color(1.000f, 0.490f, 0.307f), // 铜 2
-            new Color(0.214f, 0.745f, 0.531f), // 硅 3
-            new Color(1.000f, 1.000f, 1.000f), // 钛 4
-            new Color(0.483f, 0.461f, 0.444f), // 石 5
-            new Color(0.113f, 0.130f, 0.140f), // 煤 6
-            new Color(0.000f, 0.000f, 0.000f), // 油 7
-            new Color(1.000f, 1.000f, 1.000f), // 可燃冰 8
-            new Color(0.489f, 0.601f, 0.745f), // 金伯利 9
-            new Color(0.066f, 0.290f, 0.160f), // 莫桑石 10
-            new Color(0.538f, 0.613f, 0.078f), // 有机 11
-            new Color(0.575f, 0.270f, 0.830f), // 光栅 12
-            new Color(0.571f, 0.708f, 0.647f), // 刺笋 13
-            new Color(0.349f, 0.222f, 0.247f), // 单极 14
-            new Color(1.000f, 1.000f, 1.000f), // 辉银矿 15
-            new Color(0.538f, 0.538f, 0.538f), // 深层熔岩 16
-            new Color(0.685f, 0.792f, 0.000f), // 放射 17
-            new Color(0.965f, 0.867f, 0.352f), // 黄铁 18
-            new Color(0.000f, 0.000f, 0.000f), // 冰 19
-        };
-
-        internal static void ModifyVeinData()
-        {
-            AddVeinProtos(
-                NewVein(15, "辉银矿脉", "I辉银矿", "Assets/texpack/铝矿脉", "yingkm", ProtoID.I辉银矿, 34, 3, 60),
-                NewVein(16, "深层熔岩", "I深层熔岩", "Icons/Vein/oil-vein", "scrykm", ProtoID.I深层熔岩, 0, 6, 60),
-                NewVein(17, "铀矿脉", "I铀矿", "Assets/texpack/V铀矿脉", "youkm", ProtoID.I放射性矿物, 35, 2, 90),
-                NewVein(18, "硫磺矿脉", "I硫磺矿", "Assets/texpack/V黄铁矿脉", "liukm", ProtoID.I硫磺矿, 36, 1, 60),
-                NewVein(19, "地下冰层", "I地下冰层", "Icons/Vein/oil-vein", "shuikm", ProtoID.I水, 0, 6, 60)
-            );
-            return;
-
-            VeinProto NewVein(int id, string name, string description, string iconPath, string iconTag, int miningItem,
-                int miningEffect, int modelIndex, int miningTime) =>
-                new VeinProto
-                {
-                    ID = id,
-                    Name = name,
-                    Description = description,
-                    IconPath = iconPath,
-                    IconTag = iconTag,
-                    MiningItem = miningItem,
-                    MiningEffect = miningEffect,
-                    ModelIndex = modelIndex,
-                    MiningTime = miningTime,
-                    CircleRadius = 1,
-                    MinerBaseModelIndex = 58,
-                    MinerCircleModelIndex = 59,
-                    MiningAudio = 122,
-                    ModelCount = 1,
-                };
-        }
-
-        private static void AddVeinProtos(params VeinProto[] protos)
-        {
-            VeinProtoSet veins = LDB.veins;
-
-            int dataArrayLength = veins.dataArray.Length;
-
-            Array.Resize(ref veins.dataArray, dataArrayLength + protos.Length);
-
-            for (var index = 0; index < dataArrayLength; ++index)
-            {
-                if (veins.dataArray[index].Name == "分形硅矿")
-                {
-                    veins.dataArray[index].Name = "莫桑石矿";
-                    veins.dataArray[index].Description = "I莫桑石";
-                }
-            }
-
-            for (var index = 0; index < protos.Length; ++index)
-            {
-                if (protos[index].ID == 16 || protos[index].ID == 19)
-                {
-                    protos[index].MinerBaseModelIndex = 0;
-                    protos[index].MinerCircleModelIndex = 0;
-                    protos[index].CircleRadius = 1.5f;
-                }
-                veins.dataArray[dataArrayLength + index] = protos[index];
-            }
-
-            veins.OnAfterDeserialize();
-        }
-
-        internal static void SetMinerMk2Color()
-        {
-            Texture texture = TextureHelper.GetTexture("矿机渲染索引");
-            int veinColorTex = Shader.PropertyToID("_VeinColorTex");
-
-            ref PrefabDesc prefabDesc = ref LDB.models.Select(256).prefabDesc;
-            prefabDesc.materials[0].SetTexture(veinColorTex, texture);
-            ref Material[] prefabDescLODMaterial = ref prefabDesc.lodMaterials[0];
-            prefabDescLODMaterial[0].SetTexture(veinColorTex, texture);
-            prefabDescLODMaterial[1].SetTexture(veinColorTex, texture);
-            prefabDescLODMaterial[2].SetTexture(veinColorTex, texture);
-
-            prefabDesc = ref LDB.models.Select(59).prefabDesc;
-            prefabDescLODMaterial = ref prefabDesc.lodMaterials[0];
-            prefabDescLODMaterial[1].SetTexture(veinColorTex, texture);
-            prefabDescLODMaterial[2].SetTexture(veinColorTex, texture);
-            prefabDescLODMaterial[3].SetTexture(veinColorTex, texture);
-        }
-
-        [HarmonyPatch(typeof(UISandboxMenu), nameof(UISandboxMenu.StaticLoad))]
-        [HarmonyTranspiler]
-        public static IEnumerable<CodeInstruction> UISandboxMenu_StaticLoad_Transpiler(IEnumerable<CodeInstruction> instructions)
-        {
-            var matcher = new CodeMatcher(instructions);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_0),
-                new CodeMatch(OpCodes.Call, AccessTools.PropertyGetter(typeof(LDB), nameof(LDB.veins))), new CodeMatch(OpCodes.Ldfld),
-                new CodeMatch(OpCodes.Ldlen));
-
-            matcher.Advance(1).SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)14))
-               .SetInstructionAndAdvance(new CodeInstruction(OpCodes.Nop)).SetInstructionAndAdvance(new CodeInstruction(OpCodes.Nop))
-               .SetInstructionAndAdvance(new CodeInstruction(OpCodes.Nop));
-
-            return matcher.InstructionEnumeration();
-        }
-
-
-        [HarmonyPatch(typeof(UISandboxMenu), nameof(UISandboxMenu.StaticLoad))]
-        [HarmonyPostfix]
-        public static void UISandboxMenu_StaticLoad_Postfix(ref VeinProto[,] ___veinProtos)
-        {
-            ___veinProtos[1, 7] = LDB.veins.Select(15);
-            ___veinProtos[1, 8] = LDB.veins.Select(16);
-        }
-
-
-        //[HarmonyPatch(typeof(PlanetAlgorithm), nameof(PlanetAlgorithm.GenerateVeins))]
-        [HarmonyPatch(typeof(PlanetAlgorithm7), nameof(PlanetAlgorithm7.GenerateVeins))]
-        [HarmonyPatch(typeof(PlanetAlgorithm11), nameof(PlanetAlgorithm11.GenerateVeins))]
-        [HarmonyPatch(typeof(PlanetAlgorithm12), nameof(PlanetAlgorithm12.GenerateVeins))]
-        [HarmonyPatch(typeof(PlanetAlgorithm13), nameof(PlanetAlgorithm13.GenerateVeins))]
-        [HarmonyTranspiler]
-        public static IEnumerable<CodeInstruction> PlanetAlgorithm7_GenerateVeins_ResizeVeinList_Transpiler(
-            IEnumerable<CodeInstruction> instructions)
-        {
-            var matcher = new CodeMatcher(instructions);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)15));
-            matcher.SetOperandAndAdvance(20);
-
-            return matcher.InstructionEnumeration();
-        }
-
-        // PlanetAlgorithm的GenerateVeins在v0.10.35.29057加了原油在水下生成的逻辑，增加量正好是15%，IL检索15被顶掉导致新加矿物不生成了，需要跳过一次
-        [HarmonyPatch(typeof(PlanetAlgorithm), nameof(PlanetAlgorithm.GenerateVeins))]
-        [HarmonyTranspiler]
-        public static IEnumerable<CodeInstruction> PlanetAlgorithm_GenerateVeins_ResizeVeinList_Transpiler(
-            IEnumerable<CodeInstruction> instructions)
-        {
-            var matcher = new CodeMatcher(instructions);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)15));
-            matcher.Advance(2);
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)15));
-            matcher.SetOperandAndAdvance(20);
-
-            return matcher.InstructionEnumeration();
-        }
-
-
-        //[HarmonyPatch(typeof(PlanetAlgorithm), nameof(PlanetAlgorithm.GenerateVeins))]
-        //[HarmonyPatch(typeof(PlanetAlgorithm11), nameof(PlanetAlgorithm11.GenerateVeins))]
-        //[HarmonyPatch(typeof(PlanetAlgorithm12), nameof(PlanetAlgorithm12.GenerateVeins))]
-        //[HarmonyPatch(typeof(PlanetAlgorithm13), nameof(PlanetAlgorithm13.GenerateVeins))]
-        //[HarmonyTranspiler]
-        //public static IEnumerable<CodeInstruction> PlanetAlgorithm_GenerateVeins_RemoveHeightLimit_Transpiler(
-        //    IEnumerable<CodeInstruction> instructions)
-        //{
-        //    var matcher = new CodeMatcher(instructions);
-        //    matcher.MatchForward(true, new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(PlanetData), nameof(PlanetData.radius))),
-        //        new CodeMatch
-        //        {
-        //            opcodes = new List<OpCode>
-        //            {
-        //                OpCodes.Blt, OpCodes.Blt_S,
-        //            },
-        //        });
-
-        //    CodeMatcher matcher2 = matcher.Clone();
-        //    matcher2.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4_0), new CodeMatch(OpCodes.Stloc_S));
-        //    Label label = matcher2.Labels.First();
-
-        //    matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Pop));
-        //    matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Pop));
-        //    matcher.SetAndAdvance(OpCodes.Br, label);
-
-        //    matcher.MatchForward(false,
-        //        new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(PlanetData), nameof(PlanetData.waterItemId))));
-        //    matcher.Advance(1).SetOpcodeAndAdvance(OpCodes.Br);
-
-        //    return matcher.InstructionEnumeration();
-        //}
-
-        //[HarmonyPatch(typeof(PlanetAlgorithm), nameof(PlanetAlgorithm.GenerateVeins))]
-        //[HarmonyPatch(typeof(PlanetAlgorithm7), nameof(PlanetAlgorithm7.GenerateVeins))]
-        //[HarmonyPatch(typeof(PlanetAlgorithm11), nameof(PlanetAlgorithm11.GenerateVeins))]
-        //[HarmonyPatch(typeof(PlanetAlgorithm12), nameof(PlanetAlgorithm12.GenerateVeins))]
-        //[HarmonyPatch(typeof(PlanetAlgorithm13), nameof(PlanetAlgorithm13.GenerateVeins))]
-        //[HarmonyTranspiler]
-        //public static IEnumerable<CodeInstruction> PlanetAlgorithm_GenerateVeins_RemoveVeinPositionBias_Transpiler(
-        //    IEnumerable<CodeInstruction> instructions)
-        //{
-        //    var matcher = new CodeMatcher(instructions);
-
-        //    matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-
-        //    matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Nop)).SetInstructionAndAdvance(new CodeInstruction(OpCodes.Nop))
-        //       .SetOpcodeAndAdvance(OpCodes.Br_S);
-
-        //    return matcher.InstructionEnumeration();
-        //}
-
-
         [HarmonyPatch(typeof(PlanetAlgorithm), nameof(PlanetAlgorithm.GenerateVeins))]
         [HarmonyPatch(typeof(PlanetAlgorithm11), nameof(PlanetAlgorithm11.GenerateVeins))]
         [HarmonyPatch(typeof(PlanetAlgorithm12), nameof(PlanetAlgorithm12.GenerateVeins))]
@@ -265,12 +44,10 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
 
         public static void InitBirthVeinVectors(PlanetAlgorithm algorithm)
         {
-            //algorithm.veinVectorTypes[2] = EVeinType.Aluminum;
-            //algorithm.veinVectors[2] = algorithm.planet.birthResourcePoint2;
             algorithm.veinVectorTypes[3] = EVeinType.Coal;
-            algorithm.veinVectors[3] = algorithm.planet.birthResourcePoint3;
+            algorithm.veinVectors[3] = algorithm.planet.GetBirthResourcePoint(3);
             algorithm.veinVectorTypes[4] = EVeinType.Stone;
-            algorithm.veinVectors[4] = algorithm.planet.birthResourcePoint4;
+            algorithm.veinVectors[4] = algorithm.planet.GetBirthResourcePoint(4);
         }
 
 
@@ -327,17 +104,16 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
                     planet.birthResourcePoint1 = resourceDirection.normalized;
 
                     resourceDirection = candidate + thirdOffset.x * tangent + thirdOffset.y * bitangent;
-                    planet.birthResourcePoint2 = resourceDirection.normalized;
+                    planet.SetBirthResourcePoint(2, resourceDirection.normalized);
 
                     resourceDirection = candidate + firstOffset.x * -2 * tangent + firstOffset.y * -2 * bitangent;
-                    planet.birthResourcePoint3 = resourceDirection.normalized;
+                    planet.SetBirthResourcePoint(3, resourceDirection.normalized);
 
                     resourceDirection = candidate + stoneOffset.x * 2 * tangent + stoneOffset.y * 2 * bitangent;
-                    planet.birthResourcePoint4 = resourceDirection.normalized;
+                    planet.SetBirthResourcePoint(4, resourceDirection.normalized);
 
                     if (QueryHeightsNear(rawData, tangent, bitangent, planet.realRadius, candidate, planet.birthResourcePoint0,
-                        planet.birthResourcePoint1, planet.birthResourcePoint2, planet.birthResourcePoint3,
-                        planet.birthResourcePoint4))
+                        planet.birthResourcePoint1, planet.GetBirthResourcePoint(2), planet.GetBirthResourcePoint(3), planet.GetBirthResourcePoint(4)))
                     {
                         return;
                     }
@@ -380,82 +156,48 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
             return true;
         }
 
-        private static bool VeinTypeIsDeepMagmaOrIce(EVeinType type)
-        {
-            if (type == EVeinType.Oil || type == EVeinType.DeepMagma || type == EVeinType.Ice) return true;
-            return false;
-        }
-
-        [HarmonyTranspiler]
         [HarmonyPatch(typeof(BuildTool_Click), nameof(BuildTool_Click.CheckBuildConditions))]
-        public static IEnumerable<CodeInstruction> BuildTool_Click_CheckBuildConditions_Transpiler(IEnumerable<CodeInstruction> instructions)
+        [HarmonyPatch(typeof(PlanetAlgorithm), nameof(PlanetAlgorithm.GenerateVeins))]
+        [HarmonyPatch(typeof(PlanetAlgorithm7), nameof(PlanetAlgorithm7.GenerateVeins))]
+        [HarmonyPatch(typeof(PlanetAlgorithm11), nameof(PlanetAlgorithm11.GenerateVeins))]
+        [HarmonyPatch(typeof(PlanetAlgorithm12), nameof(PlanetAlgorithm12.GenerateVeins))]
+        [HarmonyPatch(typeof(PlanetAlgorithm13), nameof(PlanetAlgorithm13.GenerateVeins))]
+        [HarmonyTranspiler]
+        public static IEnumerable<CodeInstruction> SinglePointVeins(IEnumerable<CodeInstruction> instructions, MethodBase original)
         {
-            var matcher = new CodeMatcher(instructions);
+            var code = instructions.ToList();
+            var locals = original.GetMethodBody().LocalVariables;
+            var isSinglePoint = AccessTools.Method(typeof(OrbitalVeins), nameof(OrbitalVeins.IsSinglePoint));
+            bool baseAlgorithm = original.DeclaringType == typeof(PlanetAlgorithm);
+            int comparison = 0;
+            for (int i = 1; i + 1 < code.Count; i++) {
+                if (!code[i].LoadsConstant((long)EVeinType.Oil) || !LoadsVeinType(code[i - 1])) continue;
+                var branch = code[i + 1];
+                bool equal = branch.opcode == OpCodes.Beq || branch.opcode == OpCodes.Beq_S;
+                if (!equal && branch.opcode != OpCodes.Bne_Un && branch.opcode != OpCodes.Bne_Un_S && branch.opcode != OpCodes.Ceq) continue;
 
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))),
-                new CodeMatch(OpCodes.Ldc_I4_7));
+                // 基类的水下原油配额、深度判定和最后的放置分支只适用于原油。
+                comparison++;
+                if (baseAlgorithm && comparison is 1 or 3 or 6 or 12) continue;
+                code[i].opcode = OpCodes.Call;
+                code[i].operand = isSinglePoint;
+                branch.opcode = branch.opcode == OpCodes.Ceq ? OpCodes.Nop : equal ? OpCodes.Brtrue : OpCodes.Brfalse;
+            }
+            if (comparison == 0 || (baseAlgorithm && comparison != 12))
+                throw new InvalidOperationException($"{original.DeclaringType}.{original.Name} 的原油判定匹配异常，共 {comparison} 处。");
+            return code;
 
-            object V_29 = matcher.Advance(-5).Operand;
-            object V_31 = matcher.Advance(2).Operand;
-            object IL_046F = matcher.Advance(5).Operand;
-            Type veinDataType = typeof(VeinData);
-
-            matcher.Advance(1).InsertAndAdvance(
-                new CodeInstruction(OpCodes.Ldloc_S, V_29),
-                new CodeInstruction(OpCodes.Ldsfld, AccessTools.Field(typeof(BuildTool), nameof(BuildTool._tmp_ids))),
-                new CodeInstruction(OpCodes.Ldloc_S, V_31),
-                new CodeInstruction(OpCodes.Ldelem_I4),
-                new CodeInstruction(OpCodes.Ldelema, veinDataType),
-                new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))),
-                new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16),
-                new CodeInstruction(OpCodes.Beq, IL_046F),
-                new CodeInstruction(OpCodes.Ldloc_S, V_29),
-                new CodeInstruction(OpCodes.Ldsfld, AccessTools.Field(typeof(BuildTool), nameof(BuildTool._tmp_ids))),
-                new CodeInstruction(OpCodes.Ldloc_S, V_31),
-                new CodeInstruction(OpCodes.Ldelem_I4),
-                new CodeInstruction(OpCodes.Ldelema, veinDataType),
-                new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))),
-                new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19),
-                new CodeInstruction(OpCodes.Beq, IL_046F)
-            );
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))),
-                new CodeMatch(OpCodes.Ldc_I4_7));
-
-            object V_34 = matcher.Advance(-5).Operand;
-            object V_36 = matcher.Advance(2).Operand;
-            object IL_05BA = matcher.Advance(5).Operand;
-
-            matcher.Advance(1).InsertAndAdvance(
-                new CodeInstruction(OpCodes.Ldloc_S, V_34),
-                new CodeInstruction(OpCodes.Ldsfld, AccessTools.Field(typeof(BuildTool), nameof(BuildTool._tmp_ids))),
-                new CodeInstruction(OpCodes.Ldloc_S, V_36),
-                new CodeInstruction(OpCodes.Ldelem_I4),
-                new CodeInstruction(OpCodes.Ldelema, veinDataType),
-                new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))),
-                new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16),
-                new CodeInstruction(OpCodes.Beq, IL_05BA),
-                new CodeInstruction(OpCodes.Ldloc_S, V_34),
-                new CodeInstruction(OpCodes.Ldsfld, AccessTools.Field(typeof(BuildTool), nameof(BuildTool._tmp_ids))),
-                new CodeInstruction(OpCodes.Ldloc_S, V_36),
-                new CodeInstruction(OpCodes.Ldelem_I4),
-                new CodeInstruction(OpCodes.Ldelema, veinDataType),
-                new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))),
-                new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19),
-                new CodeInstruction(OpCodes.Beq, IL_05BA)
-            );
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))),
-                new CodeMatch(OpCodes.Ldc_I4_7));
-            object IL_07E1 = matcher.Advance(2).Operand;
-
-            matcher.Advance(-1).SetInstruction(
-                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(AddVeinPatches), nameof(VeinTypeIsDeepMagmaOrIce)))
-            );
-            matcher.Advance(1).SetInstruction(new CodeInstruction(OpCodes.Brfalse_S, IL_07E1));
-
-            //matcher.LogInstructionEnumeration();
-            return matcher.InstructionEnumeration();
+            bool LoadsVeinType(CodeInstruction instruction)
+            {
+                if (instruction.opcode == OpCodes.Ldfld && instruction.operand is FieldInfo field)
+                    return field.FieldType == typeof(EVeinType);
+                if (!instruction.IsLdloc() || original.DeclaringType == typeof(BuildTool_Click)) return false;
+                if (instruction.operand is LocalBuilder local) return local.LocalType == typeof(EVeinType);
+                int index = instruction.operand == null
+                    ? instruction.opcode.Value - OpCodes.Ldloc_0.Value
+                    : Convert.ToInt32(instruction.operand);
+                return (uint)index < locals.Count && locals[index].LocalType == typeof(EVeinType);
+            }
         }
 
         public static void EliminateMoonTitaniumFloating(PlanetAlgorithm algorithm, ref int floating)
@@ -509,7 +251,7 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
             return matcher.InstructionEnumeration();
         }
 
-        public static void AddBirthGalaxyRareVein(PlanetAlgorithm algorithm, ref int[] array, ref float[] array2, ref float[] array3)
+        public static void AddBirthGalaxyRareVein(PlanetAlgorithm algorithm, int[] array, float[] array2, float[] array3)
         {
             ApplyBirthGalaxyVeins(algorithm.planet.radius, algorithm.planet.index, algorithm.planet.star.id == 1,
                 array, array2, array3);
@@ -518,6 +260,12 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
         internal static void ApplyBirthGalaxyVeins(float radius, int bodyIndex, bool birthStar,
             int[] array, float[] array2, float[] array3)
         {
+            // 启动标题背景星系（Frame 5）早于 VFPreload 数据阶段执行，此时原版数组长度仍为 15。
+            int minLength = (int)OrbitalVeins.Ice + 1;
+            if (array == null || array2 == null || array3 == null
+                || array.Length < minLength || array2.Length < minLength || array3.Length < minLength) {
+                return;
+            }
             // 月球的矿物削减
             if (radius == 100f) {
                 array3[1] = 0.24f;
@@ -582,360 +330,25 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
         }
 
         [HarmonyPatch(typeof(PlanetAlgorithm), nameof(PlanetAlgorithm.GenerateVeins))]
-        [HarmonyTranspiler]
-        public static IEnumerable<CodeInstruction> PlanetAlgorithm_GenerateVeins_Transpiler(IEnumerable<CodeInstruction> instructions)
-        {
-            var matcher = new CodeMatcher(instructions);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Newarr));
-
-            object V_11 = matcher.Advance(1).Operand; // 变量索引
-            object V_12 = matcher.Advance(5).Operand; // 变量索引
-            object V_13 = matcher.Advance(4).Operand; // 变量索引
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Stloc_S), new CodeMatch(OpCodes.Ldc_I4_0));
-            matcher.Advance(1).InsertAndAdvance(new CodeInstruction(OpCodes.Ldarg_0),
-                new CodeInstruction(OpCodes.Ldloca_S, V_11),
-                new CodeInstruction(OpCodes.Ldloca_S, V_12),
-                new CodeInstruction(OpCodes.Ldloca_S, V_13),
-                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(AddVeinPatches), nameof(AddBirthGalaxyRareVein),
-                new System.Type[] {
-                    typeof(PlanetAlgorithm),
-                    typeof(int[]).MakeByRefType(),    // ref int[]
-                    typeof(float[]).MakeByRefType(),  // ref float[]
-                    typeof(float[]).MakeByRefType()   // ref float[])));
-                }
-            )));
-
-            // v0.10.35.29057加了原油在水下生成的逻辑，深层熔岩和冰层不走，所以跳过3处
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            matcher.Advance(2);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            object index = matcher.Operand;
-            object jumpTo = matcher.Advance(2).Operand;
-            matcher.Advance(1);
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo));
-
-            // v0.10.35.29057加了原油在水下生成的逻辑，深层熔岩和冰层不走，所以跳过第2处
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            matcher.Advance(2);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ceq));
-            matcher
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Brfalse_S, jumpTo));
-
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-            matcher.Advance(1);
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo));
-
-            // v0.10.35.29057加了原油在水下生成的逻辑，深层熔岩和冰层不走，所以跳过第3处
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            matcher.Advance(2);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ceq));
-            matcher
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Brfalse_S, jumpTo));
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ceq));
-            matcher
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Brfalse_S, jumpTo));
-
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-            matcher.Advance(1);
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo));
-
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S),
-                new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(3).Operand;
-            matcher.Advance(1);
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo));
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S),
-                new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(3).Operand;
-
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ceq));
-            matcher
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Brfalse_S, jumpTo));
-
-            return matcher.InstructionEnumeration();
-        }
-
-        //[HarmonyPatch(typeof(PlanetAlgorithm), nameof(PlanetAlgorithm.GenerateVeins))] PlanetAlgorithm的OIL特判多加了2处，抽出去单独一个patch
-        //[HarmonyPatch(typeof(PlanetAlgorithm7), nameof(PlanetAlgorithm7.GenerateVeins))]  PlanetAlgorithm7的OIL特判只有7处，其他都是8处
         [HarmonyPatch(typeof(PlanetAlgorithm11), nameof(PlanetAlgorithm11.GenerateVeins))]
         [HarmonyPatch(typeof(PlanetAlgorithm12), nameof(PlanetAlgorithm12.GenerateVeins))]
         [HarmonyPatch(typeof(PlanetAlgorithm13), nameof(PlanetAlgorithm13.GenerateVeins))]
         [HarmonyTranspiler]
-        public static IEnumerable<CodeInstruction> PlanetAlgorithm11_GenerateVeins_Transpiler(IEnumerable<CodeInstruction> instructions)
+        public static IEnumerable<CodeInstruction> ApplyBirthDistribution(IEnumerable<CodeInstruction> instructions)
         {
             var matcher = new CodeMatcher(instructions);
-
             matcher.MatchForward(false, new CodeMatch(OpCodes.Newarr));
-
-            object V_11 = matcher.Advance(1).Operand; // 变量索引
-            object V_12 = matcher.Advance(5).Operand; // 变量索引
-            object V_13 = matcher.Advance(4).Operand; // 变量索引
+            object spots = matcher.Advance(1).Operand;
+            object counts = matcher.Advance(5).Operand;
+            object richness = matcher.Advance(4).Operand;
 
             matcher.MatchForward(false, new CodeMatch(OpCodes.Stloc_S), new CodeMatch(OpCodes.Ldc_I4_0));
             matcher.Advance(1).InsertAndAdvance(new CodeInstruction(OpCodes.Ldarg_0),
-                new CodeInstruction(OpCodes.Ldloca_S, V_11),
-                new CodeInstruction(OpCodes.Ldloca_S, V_12),
-                new CodeInstruction(OpCodes.Ldloca_S, V_13),
-                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(AddVeinPatches), nameof(AddBirthGalaxyRareVein),
-                new System.Type[] {
-                    typeof(PlanetAlgorithm),
-                    typeof(int[]).MakeByRefType(),    // ref int[]
-                    typeof(float[]).MakeByRefType(),  // ref float[]
-                    typeof(float[]).MakeByRefType()   // ref float[])));
-                }
-            )));
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            object index = matcher.Operand;
-            object jumpTo = matcher.Advance(2).Operand;
-            matcher.Advance(1);
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo));
-
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ceq));
-            matcher
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Brfalse_S, jumpTo));
-
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-            matcher.Advance(1);
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo));
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ceq));
-            matcher
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Brfalse_S, jumpTo));
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ceq));
-            matcher
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Brfalse_S, jumpTo));
-
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-            matcher.Advance(1);
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo));
-
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S),
-                new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(3).Operand;
-            matcher.Advance(1);
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo));
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S),
-                new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(3).Operand;
-
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ceq));
-            matcher
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Brfalse_S, jumpTo));
-
+                new CodeInstruction(OpCodes.Ldloc_S, spots),
+                new CodeInstruction(OpCodes.Ldloc_S, counts),
+                new CodeInstruction(OpCodes.Ldloc_S, richness),
+                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(AddVeinPatches), nameof(AddBirthGalaxyRareVein))));
             return matcher.InstructionEnumeration();
         }
-
-        [HarmonyPatch(typeof(PlanetAlgorithm7), nameof(PlanetAlgorithm7.GenerateVeins))]
-        [HarmonyTranspiler]
-        public static IEnumerable<CodeInstruction> PlanetAlgorithm7_GenerateVeins_Transpiler(IEnumerable<CodeInstruction> instructions)
-        {
-            var matcher = new CodeMatcher(instructions);
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            object index = matcher.Operand;
-            object jumpTo = matcher.Advance(2).Operand;
-            matcher.Advance(1);
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo));
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-            matcher.Advance(1);
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo));
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ceq));
-            matcher
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Brfalse_S, jumpTo));
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ceq));
-            matcher
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index)).InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Brfalse_S, jumpTo));
-
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(2).Operand;
-            matcher.Advance(1);
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo));
-
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S),
-                new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(3).Operand;
-            matcher.Advance(1);
-            matcher.InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19)).InsertAndAdvance(new CodeInstruction(OpCodes.Beq_S, jumpTo));
-
-            matcher.MatchForward(false, new CodeMatch(OpCodes.Ldloc_S),
-                new CodeMatch(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))), new CodeMatch(OpCodes.Ldc_I4_7));
-            index = matcher.Operand;
-            jumpTo = matcher.Advance(3).Operand;
-
-            matcher.SetInstructionAndAdvance(new CodeInstruction(OpCodes.Ceq));
-            matcher
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)16))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_S, index))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(VeinData), nameof(VeinData.type))))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ldc_I4_S, (sbyte)19))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Ceq)).InsertAndAdvance(new CodeInstruction(OpCodes.Or))
-               .InsertAndAdvance(new CodeInstruction(OpCodes.Brfalse_S, jumpTo));
-
-            return matcher.InstructionEnumeration();
-        }
-
     }
 }

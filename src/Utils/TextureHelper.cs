@@ -8,7 +8,7 @@ namespace ProjectOrbitalRing.Utils
 {
     internal static class TextureHelper
     {
-        private static readonly Assembly Assembly = Assembly.GetExecutingAssembly();
+        private static Assembly ResourceSource => ResourceAssembly ?? Assembly.GetExecutingAssembly();
 
         private static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
 
@@ -23,7 +23,7 @@ namespace ProjectOrbitalRing.Utils
         {
             if (Cache.TryGetValue(name, out var cached)) return cached;
 
-            using (var stream = Assembly.GetManifestResourceStream($"ProjectOrbitalRing.assets.{type}.{name.Replace('/', '.')}.png")) {
+            using (var stream = ResourceSource.GetManifestResourceStream($"ProjectOrbitalRing.Resource.assets.{type}.{name.Replace('/', '.')}.png")) {
                 if (stream == null) {
                     LogError($"Could not find texture for {name}");
                     return null;

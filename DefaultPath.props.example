@@ -2,5 +2,7 @@
   <PropertyGroup>
     <ProfileDir>C:\Users\YourName\AppData\Roaming\r2modmanPlus-local\DysonSphereProgram\profiles\Default</ProfileDir>
     <DSPGameDir>D:\Steam\steamapps\common\Dyson Sphere Program</DSPGameDir>
+    <!-- 如需指定其他位置，取消注释并填写包含 DSPCore.dll 的目录。 -->
+    <!-- <DSPCoreDir>..\DSPCore\DSPCore\bin\$(Configuration)</DSPCoreDir> -->
   </PropertyGroup>
 </Project>

@@ -6,7 +6,7 @@ using System.Reflection.Emit;
 using BepInEx;
 using BepInEx.Bootstrap;
 using HarmonyLib;
-using xiaoye97;
+using DSPCore;
 
 namespace ProjectOrbitalRing.Compatibility
 {
@@ -27,18 +27,15 @@ namespace ProjectOrbitalRing.Compatibility
             HarmonyPatch.Patch(AccessTools.Method(type, "AddGigaCollector"), null, null,
                 new HarmonyMethod(typeof(GigaStationsUpdated), nameof(AddGigaCollector_Transpiler)));
 
-
-            ref List<List<Proto>> preToAdd = ref AccessTools.StaticFieldRefAccess<List<List<Proto>>>(typeof(LDBTool), "PreToAdd");
-
-            MoveConflictRecipes(ref preToAdd);
-            MoveBuildIndex(ref preToAdd);
+            ProtoRegistration.Data(ProjectOrbitalRing.MODGUID, _ => AdjustStationProtos(),
+                after: new[] { GUID }, priority: 100);
         }
 
-        private static void MoveConflictRecipes(ref List<List<Proto>> preToAdd)
+        private static void AdjustStationProtos()
         {
-            int index = ProtoIndex.GetIndex(typeof(RecipeProto));
-
-            foreach (RecipeProto proto in preToAdd[index].Cast<RecipeProto>().Where(proto => proto != null))
+            var pending = ProtoRegistration.GetByPhase(CoreDataPhase.Data)
+                .Where(entry => entry.OwnerModGuid == GUID && entry.StableId == null).Select(entry => entry.Proto);
+            foreach (RecipeProto proto in pending.OfType<RecipeProto>())
             {
                 switch (proto.ID)
                 {
@@ -58,13 +55,8 @@ namespace ProjectOrbitalRing.Compatibility
                         break;
                 }
             }
-        }
 
-        private static void MoveBuildIndex(ref List<List<Proto>> preToAdd)
-        {
-            int index = ProtoIndex.GetIndex(typeof(ItemProto));
-
-            foreach (ItemProto proto in preToAdd[index].Cast<ItemProto>().Where(proto => proto != null))
+            foreach (ItemProto proto in pending.OfType<ItemProto>())
             {
                 switch (proto.ID)
                 {

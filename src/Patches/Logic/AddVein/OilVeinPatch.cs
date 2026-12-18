@@ -1,10 +1,5 @@
 ﻿using HarmonyLib;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using static GalacticScale.NEB;
 
 namespace ProjectOrbitalRing.Patches.Logic.AddVein
 {
@@ -16,7 +11,7 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
         {
             if (__instance.type == EMinerType.Oil)
             {
-                if (veinPool[__instance.veins[0]].type == EVeinType.DeepMagma)
+                if (veinPool[__instance.veins[0]].type == OrbitalVeins.DeepMagma)
                 {
                     miningRate = 0f; // 深层熔岩不衰减
                 }
@@ -37,7 +32,7 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
             if (__instance.counter % 4 == 0 && __instance.showingAmount != veinGroup.amount)
             {
                 __instance.showingAmount = veinGroup.amount;
-                if (veinGroup.type == EVeinType.DeepMagma || veinGroup.type == EVeinType.Ice)
+                if (veinGroup.type == OrbitalVeins.DeepMagma || veinGroup.type == OrbitalVeins.Ice)
                 {
                     __instance.infoText.text = veinGroup.count + "空格个".Translate() + __instance.veinProto.name + "产量".Translate() + ((float)veinGroup.amount * VeinData.oilSpeedMultiplier).ToString("0.0000") + "/s";
                 }
@@ -71,7 +66,7 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
             {
                 __instance.veinIcon.sprite = __instance.veinProto.iconSprite;
                 __instance.showingAmount = veinGroup.amount;
-                if (veinGroup.type == EVeinType.DeepMagma || veinGroup.type == EVeinType.Ice)
+                if (veinGroup.type == OrbitalVeins.DeepMagma || veinGroup.type == OrbitalVeins.Ice)
                 {
                     __instance.infoText.text = veinGroup.count + "空格个".Translate() + __instance.veinProto.name + "产量".Translate() + ((float)veinGroup.amount * VeinData.oilSpeedMultiplier).ToString("0.0000") + "/s";
                     return;
@@ -86,7 +81,7 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
                     __instance.menuButton.gameObject.SetActive(value: false);
                 }
 
-                if (veinGroup.type == EVeinType.DeepMagma || veinGroup.type == EVeinType.Ice)
+                if (veinGroup.type == OrbitalVeins.DeepMagma || veinGroup.type == OrbitalVeins.Ice)
                 {
                     __instance.infoText.text = veinGroup.count + "空格个".Translate() + " ? " + "产量".Translate() + ((float)veinGroup.amount * VeinData.oilSpeedMultiplier).ToString("0.0000") + "/s";
                 }
@@ -154,7 +149,7 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
 
                 if (flag)
                 {
-                    if (entry.refId == 7 || entry.refId == (int)EVeinType.DeepMagma || entry.refId == (int)EVeinType.Ice)
+                    if (OrbitalVeins.IsSinglePoint((EVeinType)entry.refId))
                     {
                         double num2 = (double)__instance.veinAmounts[entry.refId] * (double)VeinData.oilSpeedMultiplier;
                         if (__instance.uiGame.veinAmountDisplayFilter == 1)
@@ -280,7 +275,7 @@ namespace ProjectOrbitalRing.Patches.Logic.AddVein
                 {
                     long num3 = __instance.veinAmounts[entry.refId];
                     long value = __instance.veinCounts[entry.refId];
-                    if (entry.refId == 7 || entry.refId == (int)EVeinType.DeepMagma || entry.refId == (int)EVeinType.Ice)
+                    if (OrbitalVeins.IsSinglePoint((EVeinType)entry.refId))
                     {
                         double num4 = (double)num3 * (double)VeinData.oilSpeedMultiplier;
                         if (__instance.uiGame.veinAmountDisplayFilter == 1)

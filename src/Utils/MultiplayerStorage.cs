@@ -1,47 +1,11 @@
-using NebulaAPI;
-using NebulaAPI.Networking;
-using NebulaAPI.Packets;
+using System.Collections.Generic;
+using DSPCore;
+using static ProjectOrbitalRing.ProjectOrbitalRing;
 using ProjectOrbitalRing.Patches.Logic.AssemblerModule;
 using ProjectOrbitalRing.Patches.Logic.OrbitalRing;
 
 namespace ProjectOrbitalRing.Utils
 {
-    /// <summary>主机确认的制造台插件状态。接收端不扣物品、不返还物品。</summary>
-    public sealed class SyncAssemblerModuleData
-    {
-        /// <summary>目标星球。</summary>
-        public int PlanetId { get; set; }
-        /// <summary>制造台组件编号。</summary>
-        public int AssemblerId { get; set; }
-        /// <summary>制造台实体编号。</summary>
-        public int EntityId { get; set; }
-        /// <summary>插件物品编号。</summary>
-        public int ItemId { get; set; }
-        /// <summary>已装插件数量。</summary>
-        public int Count { get; set; }
-        /// <summary>插件携带的总增产点数。</summary>
-        public int Inc { get; set; }
-        /// <summary>插件槽需求数量。</summary>
-        public int Need { get; set; }
-    }
-
-    /// <summary>应用插件变化；未加载星球由下一次工厂快照恢复。</summary>
-    [RegisterPacketProcessor]
-    public sealed class SyncAssemblerModuleDataProcessor : BasePacketProcessor<SyncAssemblerModuleData>
-    {
-        /// <inheritdoc />
-        public override void ProcessPacket(SyncAssemblerModuleData packet, INebulaConnection connection)
-        {
-            if (IsHost || packet == null || packet.Count < 0 || packet.Count > 1 || packet.Inc < 0 ||
-                packet.Inc > packet.Count * 10 || packet.Need < 0 || packet.Need > 1 ||
-                !MultiplayerTransfers.TryGetAssembler(packet.PlanetId, packet.AssemblerId, out FactorySystem factory) ||
-                factory.assemblerPool[packet.AssemblerId].entityId != packet.EntityId) return;
-            AssemblerModulePatches.ApplyNetworkData(factory, packet.AssemblerId, new AssemblerModuleData {
-                ItemId = packet.ItemId, ItemCount = packet.Count, ItemInc = packet.Inc, NeedCount = packet.Need
-            });
-        }
-    }
-
     /// <summary>公共仓库的共享开关或物品上限变化；开关传目标值，重复应用不会反向切换。</summary>
     public sealed class SyncOrbitalStorageSetting
     {
@@ -86,25 +50,6 @@ namespace ProjectOrbitalRing.Utils
         }
     }
 
-    /// <summary>主机验证上限后向所有客户端广播结果，接收端无需再次发送。</summary>
-    [RegisterPacketProcessor]
-    public sealed class SyncOrbitalStorageSettingProcessor : BasePacketProcessor<SyncOrbitalStorageSetting>
-    {
-        /// <inheritdoc />
-        public override void ProcessPacket(SyncOrbitalStorageSetting packet, INebulaConnection connection)
-        {
-            if (packet == null) return;
-            if (!IsHost) {
-                OrbitalRingPlanetDataProcessor.ApplyStorageUpdate(packet.PlanetId, () => packet.Apply(validateAgainstStock: false));
-                return;
-            }
-
-            if (!packet.Apply(validateAgainstStock: true)) return;
-            if (packet.Kind == 1) MultiplayerSync.Send(packet);
-            else MultiplayerSync.Relay(packet, connection);
-        }
-    }
-
     /// <summary>一次手动转移后的物品余额；自动搬运不逐帧广播。</summary>
     public sealed class SyncOrbitalStorageItem
     {
@@ -120,52 +65,135 @@ namespace ProjectOrbitalRing.Utils
         public int Inc { get; set; }
     }
 
-    /// <summary>客户端应用一次主机库存余额，不产生玩家物品。</summary>
-    [RegisterPacketProcessor]
-    public sealed class SyncOrbitalStorageItemProcessor : BasePacketProcessor<SyncOrbitalStorageItem>
+    internal static partial class MultiplayerSync
     {
-        /// <inheritdoc />
-        public override void ProcessPacket(SyncOrbitalStorageItem packet, INebulaConnection connection)
+        private const string ModuleId = MODGUID + ".module";
+        private const string SettingId = MODGUID + ".storage.setting";
+        private const string BalanceId = MODGUID + ".storage.balance";
+        private const string FarmId = MODGUID + ".farm";
+
+        // 工厂加载期间，后到的仓库操作可能比 DSPCore 暂存的快照新。
+        private static readonly Dictionary<int, long> StorageVersions = new Dictionary<int, long>();
+
+        private static long StorageVersion(int planetId) => StorageVersions.TryGetValue(planetId, out long version) ? version : 0;
+
+        private static long NextStorageVersion(int planetId) => StorageVersions[planetId] = StorageVersion(planetId) + 1;
+
+        private static void RegisterStorage(ModContext mod)
         {
-            if (IsHost || packet == null || packet.Count < 0 || packet.Inc < 0 || LDB.items.Select(packet.ItemId) == null) return;
-            OrbitalRingPlanetDataProcessor.ApplyStorageUpdate(packet.PlanetId, () => {
-                OrbitalRingStorage storage = MultiplayerSync.GetStorage(packet.PlanetId, packet.RingId);
-                if (storage == null) return;
-                lock (storage.storageItem) {
-                    if (packet.Count == 0) storage.storageItem.Remove(packet.ItemId);
-                    else storage.storageItem[packet.ItemId] = new[] { packet.Count, packet.Inc };
+            mod.RegisterPacket(ModuleId, (payload, context) => {
+                if (!Multiplayer.IsClient || !context.SenderIsHost) return;
+                Multiplayer.Read(payload, r => {
+                    int planet = r.ReadInt32();
+                    int assembler = r.ReadInt32();
+                    int entity = r.ReadInt32();
+                    var data = new AssemblerModuleData {
+                        ItemId = r.ReadInt32(), ItemCount = r.ReadInt32(), ItemInc = r.ReadInt32(), NeedCount = r.ReadInt32()
+                    };
+                    if (data.ItemCount < 0 || data.ItemCount > 1 || data.ItemInc < 0 || data.ItemInc > data.ItemCount * 10 ||
+                        data.NeedCount < 0 || data.NeedCount > 1 ||
+                        !MultiplayerTransfers.TryGetAssembler(planet, assembler, out var factory) ||
+                        factory.assemblerPool[assembler].entityId != entity) return;
+                    AssemblerModulePatches.ApplyNetworkData(factory, assembler, data);
+                });
+            });
+            mod.RegisterStateChange(SettingId, r => {
+                var setting = new SyncOrbitalStorageSetting {
+                    Kind = r.ReadInt32(), PlanetId = r.ReadInt32(), RingId = r.ReadInt32(), StationId = r.ReadInt32(),
+                    Slot = r.ReadInt32(), ItemId = r.ReadInt32(), Value = r.ReadInt32()
+                };
+                long version = r.ReadInt64();
+                if (Multiplayer.IsHost) {
+                    // 主机给确认包分配版本号，连同发起者一起广播，跳过原请求的自动转发。
+                    if (setting.Apply(validateAgainstStock: true)) Send(setting);
+                    return false;
                 }
+                if (version <= StorageVersion(setting.PlanetId)) return false;
+                StorageVersions[setting.PlanetId] = version;
+                return setting.Apply(validateAgainstStock: false);
+            });
+            mod.RegisterPacket(BalanceId, (payload, context) => {
+                if (!Multiplayer.IsClient || !context.SenderIsHost) return;
+                Multiplayer.Read(payload, r => {
+                    int planet = r.ReadInt32();
+                    int ring = r.ReadInt32();
+                    int item = r.ReadInt32();
+                    int count = r.ReadInt32();
+                    int inc = r.ReadInt32();
+                    long version = r.ReadInt64();
+                    if (version <= StorageVersion(planet) || count < 0 || inc < 0 || LDB.items.Select(item) == null) return;
+                    StorageVersions[planet] = version;
+                    var storage = GetStorage(planet, ring);
+                    if (storage == null) return;
+                    lock (storage.storageItem) {
+                        if (count == 0) storage.storageItem.Remove(item);
+                        else storage.storageItem[item] = new[] { count, inc };
+                    }
+                });
             });
         }
-    }
 
-    /// <summary>玩家修改生态温室配方时，把联动操作传给其余工厂副本。</summary>
-    public sealed class SyncFarmRecipes
-    {
-        /// <summary>目标星球。</summary>
-        public int PlanetId { get; set; }
-        /// <summary>操作源制造台。</summary>
-        public int AssemblerId { get; set; }
-        /// <summary>目标配方，0 表示清空。</summary>
-        public int RecipeId { get; set; }
-    }
-
-    /// <summary>重放温室联动配方；原料返还只在操作发起端发生。</summary>
-    [RegisterPacketProcessor]
-    public sealed class SyncFarmRecipesProcessor : BasePacketProcessor<SyncFarmRecipes>
-    {
-        /// <inheritdoc />
-        public override void ProcessPacket(SyncFarmRecipes packet, INebulaConnection connection)
+        internal static void SendModule(int planet, int assembler, int entity, AssemblerModuleData module)
         {
-            if (packet == null || packet.RecipeId < 0 ||
-                (packet.RecipeId != 0 && LDB.recipes.Select(packet.RecipeId) == null) ||
-                !MultiplayerTransfers.TryGetAssembler(packet.PlanetId, packet.AssemblerId, out FactorySystem system)) return;
+            Multiplayer.SendPacket(ModuleId, w => {
+                w.Write(planet);
+                w.Write(assembler);
+                w.Write(entity);
+                w.Write(module.ItemId);
+                w.Write(module.ItemCount);
+                w.Write(module.ItemInc);
+                w.Write(module.NeedCount);
+            });
+        }
+
+        internal static void Send(SyncOrbitalStorageSetting setting)
+        {
+            if (Multiplayer.IsHost) Multiplayer.SendPacket(SettingId, Write);
+            else Multiplayer.SendStateChange(SettingId, Write);
+
+            void Write(System.IO.BinaryWriter w)
+            {
+                w.Write(setting.Kind);
+                w.Write(setting.PlanetId);
+                w.Write(setting.RingId);
+                w.Write(setting.StationId);
+                w.Write(setting.Slot);
+                w.Write(setting.ItemId);
+                w.Write(setting.Value);
+                w.Write(Multiplayer.IsHost ? NextStorageVersion(setting.PlanetId) : 0L);
+            }
+        }
+
+        internal static void Send(SyncOrbitalStorageItem balance)
+        {
+            if (!Multiplayer.IsHost) return;
+            Multiplayer.SendPacket(BalanceId, w => {
+                w.Write(balance.PlanetId);
+                w.Write(balance.RingId);
+                w.Write(balance.ItemId);
+                w.Write(balance.Count);
+                w.Write(balance.Inc);
+                w.Write(NextStorageVersion(balance.PlanetId));
+            });
+        }
+
+        internal static void SendFarmRecipe(int planet, int assembler, int recipe) => SendOperation(FarmId, planet, w => {
+            w.Write(assembler);
+            w.Write(recipe);
+        });
+
+        private static bool ApplyFarmRecipe(int planet, System.IO.BinaryReader r)
+        {
+            int assembler = r.ReadInt32();
+            int recipe = r.ReadInt32();
+            if (recipe < 0 || (recipe != 0 && LDB.recipes.Select(recipe) == null) ||
+                !MultiplayerTransfers.TryGetAssembler(planet, assembler, out var system)) return false;
             PlanetFactory factory = system.factory;
-            int entityId = system.assemblerPool[packet.AssemblerId].entityId;
-            if (factory.entityPool[entityId].protoId != ProtoID.I生态温室) return;
-            system.assemblerPool[packet.AssemblerId].SetRecipe(packet.RecipeId, factory.entitySignPool);
-            Patches.Logic.Farm.SyncFarmAssemblerRecipes.SyncRecipes(factory, packet.AssemblerId, false, false);
-            MultiplayerSync.Relay(packet, connection);
+            int entityId = system.assemblerPool[assembler].entityId;
+            if (factory.entityPool[entityId].protoId != ProtoID.I生态温室) return false;
+            system.assemblerPool[assembler].SetRecipe(recipe, factory.entitySignPool);
+            Patches.Logic.Farm.SyncFarmAssemblerRecipes.SyncRecipes(factory, assembler, false, false);
+            return true;
         }
     }
 }

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using BepInEx.Bootstrap;
+using DSPCore;
 using GalacticScale;
 using HarmonyLib;
 using ProjectOrbitalRing.Patches.Logic;
@@ -36,18 +37,18 @@ namespace ProjectOrbitalRing.Compatibility
                 GSThemeModify.ModifyTheme(ref theme);
             }
 
-            GSVeinType.saneVeinTypes["Graphite"] = EVeinType.Graphite;
-            GSVeinType.saneVeinTypes["DeepMagma"] = EVeinType.DeepMagma;
-            GSVeinType.saneVeinTypes["Radioactive"] = EVeinType.Radioactive;
-            GSVeinType.saneVeinTypes["Water"] = EVeinType.Ice;
-            GSVeinType.saneVeinTypes["Ice"] = EVeinType.Ice;
-            GSVeinType.saneVeinTypes["IronPyrite"] = EVeinType.IronPyrite;
+            GSVeinType.saneVeinTypes["Graphite"] = OrbitalVeins.Graphite;
+            GSVeinType.saneVeinTypes["DeepMagma"] = OrbitalVeins.DeepMagma;
+            GSVeinType.saneVeinTypes["Radioactive"] = OrbitalVeins.Radioactive;
+            GSVeinType.saneVeinTypes["Water"] = OrbitalVeins.Ice;
+            GSVeinType.saneVeinTypes["Ice"] = OrbitalVeins.Ice;
+            GSVeinType.saneVeinTypes["IronPyrite"] = OrbitalVeins.IronPyrite;
 
-            GSVeinType.insaneVeinTypes[EVeinType.Graphite] = "Graphite";
-            GSVeinType.insaneVeinTypes[EVeinType.DeepMagma] = "DeepMagma";
-            GSVeinType.insaneVeinTypes[EVeinType.Radioactive] = "Radioactive";
-            GSVeinType.insaneVeinTypes[EVeinType.Ice] = "Water";
-            GSVeinType.insaneVeinTypes[EVeinType.IronPyrite] = "IronPyrite";
+            GSVeinType.insaneVeinTypes[OrbitalVeins.Graphite] = "Graphite";
+            GSVeinType.insaneVeinTypes[OrbitalVeins.DeepMagma] = "DeepMagma";
+            GSVeinType.insaneVeinTypes[OrbitalVeins.Radioactive] = "Radioactive";
+            GSVeinType.insaneVeinTypes[OrbitalVeins.Ice] = "Water";
+            GSVeinType.insaneVeinTypes[OrbitalVeins.IronPyrite] = "IronPyrite";
 
             HarmonyPatch.Patch(AccessTools.Method(assembly.GetType("GalacticScale.GS2"), "SetPlanetTheme"), null,
                 new HarmonyMethod(typeof(GalacticScale), nameof(SetPlanetTheme_Postfix)),
@@ -78,7 +79,7 @@ namespace ProjectOrbitalRing.Compatibility
             HarmonyPatch.Patch(AccessTools.Method(VeinAlgorithms, "GenBirthPoints"), null,
                 new HarmonyMethod(typeof(GalacticScale), nameof(GenBirthPoints_Postfix)));
 
-            var oilLikeVeinType = new HarmonyMethod(typeof(GalacticScale), nameof(OilLikeVeinType_Transpiler));
+            var oilLikeVeinType = new HarmonyMethod(typeof(AddVeinPatches), nameof(AddVeinPatches.SinglePointVeins));
             HarmonyPatch.Patch(AccessTools.Method(VeinAlgorithms, "CalculateVectorsGS2"), transpiler: oilLikeVeinType);
 
             MethodInfo addVeinsToPlanet = AccessTools.Method(VeinAlgorithms, "AddVeinsToPlanetGS2");
@@ -297,108 +298,6 @@ namespace ProjectOrbitalRing.Compatibility
             }
         }
 
-        private static bool IsOilLikeVeinType(EVeinType type)
-        {
-            return type == EVeinType.Oil || type == EVeinType.DeepMagma || type == EVeinType.Ice;
-        }
-
-        public static IEnumerable<CodeInstruction> OilLikeVeinType_Transpiler(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
-        {
-            var codes = instructions.ToList();
-            MethodInfo isOilLikeVeinType = AccessTools.Method(typeof(GalacticScale), nameof(IsOilLikeVeinType));
-            IList<LocalVariableInfo> locals = __originalMethod.GetMethodBody().LocalVariables;
-            bool patchedOilComparison = false;
-
-            for (var index = 1; index < codes.Count - 1; index++)
-            {
-                if (!LoadsOilVeinType(codes[index]) || !LoadsVeinType(codes[index - 1], locals))
-                {
-                    continue;
-                }
-                OpCode comparison = codes[index + 1].opcode;
-                if (comparison == OpCodes.Ceq)
-                {
-                    codes[index + 1].opcode = OpCodes.Nop;
-                    codes[index + 1].operand = null;
-                }
-                else if (comparison == OpCodes.Beq || comparison == OpCodes.Beq_S)
-                {
-                    codes[index + 1].opcode = OpCodes.Brtrue;
-                }
-                else if (comparison == OpCodes.Bne_Un || comparison == OpCodes.Bne_Un_S)
-                {
-                    codes[index + 1].opcode = OpCodes.Brfalse;
-                }
-                else
-                {
-                    continue;
-                }
-
-                codes[index].opcode = OpCodes.Call;
-                codes[index].operand = isOilLikeVeinType;
-                patchedOilComparison = true;
-            }
-
-            if (!patchedOilComparison)
-            {
-                throw new InvalidOperationException("No supported oil comparison in " + __originalMethod.Name);
-            }
-            return codes;
-        }
-
-        private static bool LoadsVeinType(CodeInstruction instruction, IList<LocalVariableInfo> locals)
-        {
-            if (instruction.opcode == OpCodes.Ldfld && instruction.operand is FieldInfo field)
-            {
-                return field.FieldType == typeof(EVeinType);
-            }
-
-            int index;
-            if (instruction.opcode == OpCodes.Ldloc_0)
-            {
-                index = 0;
-            }
-            else if (instruction.opcode == OpCodes.Ldloc_1)
-            {
-                index = 1;
-            }
-            else if (instruction.opcode == OpCodes.Ldloc_2)
-            {
-                index = 2;
-            }
-            else if (instruction.opcode == OpCodes.Ldloc_3)
-            {
-                index = 3;
-            }
-            else if (instruction.opcode == OpCodes.Ldloc || instruction.opcode == OpCodes.Ldloc_S)
-            {
-                index = instruction.operand is LocalBuilder local ? local.LocalIndex : Convert.ToInt32(instruction.operand);
-            }
-            else
-            {
-                return false;
-            }
-            return index >= 0 && index < locals.Count && locals[index].LocalType == typeof(EVeinType);
-        }
-
-        private static bool LoadsOilVeinType(CodeInstruction instruction)
-        {
-            if (instruction.opcode == OpCodes.Ldc_I4_7)
-            {
-                return true;
-            }
-            if (instruction.opcode == OpCodes.Ldc_I4 && instruction.operand is int intValue)
-            {
-                return intValue == 7;
-            }
-            if (instruction.opcode == OpCodes.Ldc_I4_S && instruction.operand is sbyte sbyteValue)
-            {
-                return sbyteValue == 7;
-            }
-
-            return false;
-        }
-
         public static void DistributeVeinTypes_Postfix(GSPlanet gsPlanet, List<GSVeinDescriptor> __result)
         {
             if (gsPlanet.planetData.id != GSSettings.BirthPlanetId)
@@ -410,14 +309,14 @@ namespace ProjectOrbitalRing.Compatibility
             __result.InsertRange(0, new[] {
                 new GSVeinDescriptor {
                     count = 6,
-                    position = gsPlanet.planetData.birthResourcePoint3,
+                    position = gsPlanet.planetData.GetBirthResourcePoint(3),
                     rare = false,
                     type = EVeinType.Coal,
                     richness = 0.2f,
                 },
                 new GSVeinDescriptor {
                     count = 6,
-                    position = gsPlanet.planetData.birthResourcePoint4,
+                    position = gsPlanet.planetData.GetBirthResourcePoint(4),
                     rare = false,
                     type = EVeinType.Stone,
                     richness = 0.2f,
@@ -435,9 +334,9 @@ namespace ProjectOrbitalRing.Compatibility
         {
             PlanetData planet = gsPlanet.planetData;
             gsPlanet.veinData.types[2] = EVeinType.Coal;
-            gsPlanet.veinData.vectors[2] = planet.birthResourcePoint3;
+            gsPlanet.veinData.vectors[2] = planet.GetBirthResourcePoint(3);
             gsPlanet.veinData.types[3] = EVeinType.Stone;
-            gsPlanet.veinData.vectors[3] = planet.birthResourcePoint4;
+            gsPlanet.veinData.vectors[3] = planet.GetBirthResourcePoint(4);
             gsPlanet.veinData.count = 4;
         }
 
@@ -549,10 +448,12 @@ namespace ProjectOrbitalRing.Compatibility
 
             matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)15));
 
-            matcher.SetOperandAndAdvance(AddVeinPatches.VeinTypeCount);
+            matcher.SetAndAdvance(OpCodes.Call, AccessTools.Method(typeof(Veins), nameof(Veins.GetActiveVeinTypeCount)));
 
             return matcher.InstructionEnumeration();
         }
+
+        private static int GetVeinArrayLength() => Veins.GetActiveVeinTypeCount() + 1;
 
         public static IEnumerable<CodeInstruction> DisableVeins_Transpiler(IEnumerable<CodeInstruction> instructions)
         {
@@ -560,13 +461,13 @@ namespace ProjectOrbitalRing.Compatibility
 
             matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)16));
 
-            int veinTypeArrayLength = AddVeinPatches.VeinTypeCount + 1;
+            var length = AccessTools.Method(typeof(GalacticScale), nameof(GetVeinArrayLength));
 
-            matcher.SetOperandAndAdvance(veinTypeArrayLength);
+            matcher.SetAndAdvance(OpCodes.Call, length);
 
             matcher.MatchForward(false, new CodeMatch(OpCodes.Ldc_I4_S, (sbyte)16));
 
-            matcher.SetOperandAndAdvance(veinTypeArrayLength);
+            matcher.SetAndAdvance(OpCodes.Call, length);
 
             return matcher.InstructionEnumeration();
         }
@@ -609,7 +510,7 @@ namespace ProjectOrbitalRing.Compatibility
             object addLabel = matcher.Clone().MatchBack(false, new CodeMatch(OpCodes.Brfalse)).Operand;
 
             matcher.Advance(2).InsertAndAdvance(new CodeInstruction(OpCodes.Beq, addLabel), new CodeInstruction(OpCodes.Ldloc_S, index),
-                new CodeInstruction(OpCodes.Ldc_I4_S, AddVeinPatches.VeinTypeCount));
+                new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(Veins), nameof(Veins.GetActiveVeinTypeCount))));
 
             return matcher.InstructionEnumeration();
         }
@@ -640,7 +541,7 @@ namespace ProjectOrbitalRing.Compatibility
                     AccessTools.Method(typeof(AddVeinPatches), nameof(AddVeinPatches.OnStarDataSet_ChangeVeinData_IndexPatches))),
                 new CodeInstruction(OpCodes.Stloc_S, index));
 
-            matcher.Advance(1).SetOperandAndAdvance(AddVeinPatches.VeinTypeCount);
+            matcher.Advance(1).SetAndAdvance(OpCodes.Call, AccessTools.Method(typeof(Veins), nameof(Veins.GetActiveVeinTypeCount)));
 
             return matcher.InstructionEnumeration();
         }
@@ -650,15 +551,27 @@ namespace ProjectOrbitalRing.Compatibility
     {
         internal static void ModifyTheme(ref GSTheme theme)
         {
+            // GS 在 LDB 加载前就使用自己的主题对象，复用原版主题的资源规则。
+            var resources = new ThemeProto {
+                ID = GetThemeId(theme), PlanetType = theme.PlanetType,
+                GasItems = theme.GasItems, GasSpeeds = theme.GasSpeeds,
+                VeinSpot = theme.VeinSpot, VeinCount = theme.VeinCount, VeinOpacity = theme.VeinOpacity,
+                RareVeins = theme.RareVeins, RareSettings = theme.RareSettings,
+            };
+            ModifyResources(resources);
             if (theme.PlanetType == EPlanetType.Gas) {
-                GasGiantModify(ref theme.GasItems, ref theme.GasSpeeds);
+                theme.GasItems = resources.GasItems;
+                theme.GasSpeeds = resources.GasSpeeds;
             }
             else
             {
-                ModifyThemeData(GetThemeId(theme), ref theme.VeinSpot, ref theme.VeinCount,
-                    ref theme.VeinOpacity, ref theme.RareVeins, ref theme.RareSettings);
+                theme.VeinSpot = resources.VeinSpot;
+                theme.VeinCount = resources.VeinCount;
+                theme.VeinOpacity = resources.VeinOpacity;
+                theme.RareVeins = resources.RareVeins;
+                theme.RareSettings = resources.RareSettings;
 
-                switch (GetThemeId(theme))
+                switch (resources.ID)
                 {
                     case 8:
                         theme.WaterItemId = ProtoID.I水;

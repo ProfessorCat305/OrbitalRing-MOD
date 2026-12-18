@@ -2,7 +2,7 @@
 using static ProjectOrbitalRing.ProjectOrbitalRing;
 using System.Collections.Generic;
 using System.Reflection.Emit;
-using System;
+using ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine;
 using UnityEngine;
 using ProjectOrbitalRing.Patches.Logic.AddVein;
 
@@ -105,25 +105,7 @@ namespace ProjectOrbitalRing.Patches.Logic
 
         public static bool BanPowerGenGammaReq(PlanetFactory factory)
         {
-            int starIndex = factory.planetId / 100 - 1;
-            if (GameMain.galaxy.stars[starIndex].type != EStarType.BlackHole) {
-                return true;
-            } else {
-                if (ProjectOrbitalRing.MoreMegaStructureCompatibility) {
-                    try {
-                        // 使用反射动态获取类型
-                        var mmType = Type.GetType("MoreMegaStructure.MoreMegaStructure, MoreMegaStructure");
-                        var starMegaType = mmType?.GetField("StarMegaStructureType")?.GetValue(null) as int[];
-
-                        if (starMegaType?[starIndex] != 0) {
-                            return true;
-                        }
-                    } catch (Exception ex) {
-                        // ignored
-                    }
-                }
-                return false;
-            }
+            return !EnergyCalculate.IsEngine(factory?.planet?.star);
         }
     }
 }

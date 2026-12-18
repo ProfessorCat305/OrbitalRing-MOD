@@ -75,7 +75,7 @@ namespace ProjectOrbitalRing.Patches.Logic.FullPowerMode
         internal static void Set(int planetId, int generatorId, bool isOn)
         {
             SetLocal(planetId, generatorId, isOn);
-            SyncFullPowerModeData.Sync(planetId, generatorId, isOn);
+            MultiplayerSync.SendFullPower(planetId, generatorId, isOn);
         }
 
         /// <summary>应用其它玩家同步过来的记录，不再回发数据包。</summary>

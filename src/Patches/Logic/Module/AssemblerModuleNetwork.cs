@@ -65,13 +65,9 @@ namespace ProjectOrbitalRing.Patches.Logic.AssemblerModule
         /// <param name="assemblerId">制造台组件编号。</param>
         internal static void BroadcastModule(FactorySystem factory, int assemblerId)
         {
-            if (!MultiplayerSync.IsHost) return;
-            AssemblerModuleData data = GetAssemblerModuleData(factory, assemblerId);
-            MultiplayerSync.Send(new SyncAssemblerModuleData {
-                PlanetId = factory.planet.id, AssemblerId = assemblerId,
-                EntityId = factory.assemblerPool[assemblerId].entityId,
-                ItemId = data.ItemId, Count = data.ItemCount, Inc = data.ItemInc, Need = data.NeedCount
-            });
+            if (!DSPCore.Multiplayer.IsHost) return;
+            MultiplayerSync.SendModule(factory.planet.id, assemblerId, factory.assemblerPool[assemblerId].entityId,
+                GetAssemblerModuleData(factory, assemblerId));
         }
     }
 }

@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Reflection;
 using UnityEngine;
 
 // ReSharper disable PrivateFieldCanBeConvertedToLocalVariable
@@ -121,40 +120,6 @@ namespace ProjectOrbitalRing.Utils
 
         internal static IconToolNew.IconDesc GetIconDesc(int itemid) =>
             IconDescs.TryGetValue(itemid, out ModIconDesc value) ? value.ToIconDesc() : Default;
-
-        internal static IconToolNew.IconDesc ExportIconDesc(int itemId)
-        {
-            IconSet iconSet = GameMain.iconSet;
-
-            var iconDesc = new IconToolNew.IconDesc();
-
-            uint num1 = iconSet.itemIconIndex[itemId];
-
-            if (num1 <= 0) return iconDesc;
-
-            FieldInfo[] fields = typeof(IconToolNew.IconDesc).GetFields(BindingFlags.Instance | BindingFlags.Public);
-
-            uint index = 0;
-
-            foreach (FieldInfo fieldInfo in fields)
-            {
-                if (fieldInfo.FieldType == typeof(float))
-                {
-                    fieldInfo.SetValue(iconDesc, iconSet.itemDescArr[(int)num1 * 40 + (int)index++]);
-                }
-                else if (fieldInfo.FieldType == typeof(Color))
-                {
-                    float r = iconSet.itemDescArr[(int)num1 * 40 + (int)index++];
-                    float g = iconSet.itemDescArr[(int)num1 * 40 + (int)index++];
-                    float b = iconSet.itemDescArr[(int)num1 * 40 + (int)index++];
-                    float a = iconSet.itemDescArr[(int)num1 * 40 + (int)index++];
-
-                    fieldInfo.SetValue(iconDesc, new Color(r, g, b, a));
-                }
-            }
-
-            return iconDesc;
-        }
     }
 
     internal static partial class IconDescUtils

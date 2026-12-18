@@ -22,14 +22,11 @@ If you have any problems, please open a issue via [github](https://github.com/Pr
 * [Harmony](https://harmony.pardeike.net/articles/intro.html)，修改游戏运行逻辑
 * [BepInEx](https://thunderstore.io/c/dyson-sphere-program/p/xiaoye97/BepInEx/)
   ，5.4.18无法正确处理Harmony的部分Transpiler，由于创世大量使用Transpiler，强烈建议使用5.4.17
-* [LDBTool](https://thunderstore.io/c/dyson-sphere-program/p/xiaoye97/LDBTool/)，向戴森球计划添加物品、配方、科技等
-* [CommonAPI](https://thunderstore.io/c/dyson-sphere-program/p/CommonAPI/CommonAPI/)，向戴森球计划添加物品、配方、科技等
+* DSPCore 提供原型、分页、建造栏、设置和存档接口。星环通过 `DSPCore.Multiplayer` 注册联机同步，编译时只需引用 `DSPCore.dll` 即可使用这些接口。
 
 2. 安装 Windows .NET SDK，项目的目标框架仍为 .NET Framework 4.7.2。
-3. 将 `DefaultPath.props.example` 复制为 `DefaultPath.props`，填写 `ProfileDir` 和 `DSPGameDir`。共享配置会推导 BepInEx 和游戏程序集目录；已有的 `BepinExPath`、`DSPAssemblyPath` 显式配置仍然优先。
-4. 在对应的 R2 Profile 中启用星环，并把 `BepInEx.cfg` 的 `Preloader-DumpAssemblies` 设为 `true`。
-5. 通过该 Profile 启动游戏后，会生成带有星环 Preloader 字段的 `BepInEx\DumpedAssemblies\DSPGAME\Assembly-CSharp.dll`。后续构建会按需公开化到 `lib\Assembly-CSharp-publicized.dll`。
-6. 按下面的命令还原和构建。新源码由 SDK 自动收集，无需逐个加入项目文件。
+3. 将 `DefaultPath.props.example` 复制为 `DefaultPath.props`，把 `DSPGameDir` 指向游戏根目录，把 `DSPCoreDir` 指向包含 `DSPCore.dll` 的目录。只编译时可以省略 `ProfileDir`。
+4. 按下方命令构建。项目会直接读取原版 `Assembly-CSharp.dll`，在 `obj\$(Configuration)` 中生成公开化的编译引用。
 
 ## How to start
 
@@ -39,24 +36,19 @@ If you have any problems, please open a issue via [github](https://github.com/Pr
 * [Harmony](https://harmony.pardeike.net/articles/intro.html), Modify the game's runtime logic
 * [BepInEx](https://thunderstore.io/c/dyson-sphere-program/p/xiaoye97/BepInEx/), 5.4.18 can't handle some of Harmony's
   Transpiler correctly, so 5.4.17 is highly recommended due to lots of Transpilers in this project.
-* [LDBTool](https://thunderstore.io/c/dyson-sphere-program/p/xiaoye97/LDBTool/), Adds items, recipes, technologies, etc.
-  to the Dyson Sphere Program.
-* [CommonAPI](https://thunderstore.io/c/dyson-sphere-program/p/CommonAPI/CommonAPI/), Add items, recipes, technologies,
-  etc. to the Dyson Sphere Program.
+* DSPCore provides the content, UI and save APIs. Multiplayer synchronization uses `DSPCore.Multiplayer` in `DSPCore.dll`.
 
 2. Install the Windows .NET SDK. The projects still target .NET Framework 4.7.2.
-3. Copy `DefaultPath.props.example` to `DefaultPath.props` and set `ProfileDir` and `DSPGameDir`. Shared settings derive the BepInEx and game assembly paths; explicit `BepinExPath` and `DSPAssemblyPath` values still take precedence.
-4. Enable Orbital Ring in the matching R2 profile and set `Preloader-DumpAssemblies` to `true` in `BepInEx.cfg`.
-5. Starting the game through that profile produces `BepInEx\DumpedAssemblies\DSPGAME\Assembly-CSharp.dll` with the fields added by the Orbital Ring preloader. Builds publicize it to `lib\Assembly-CSharp-publicized.dll` when needed.
-6. Restore and build with the commands below. The SDK includes new source files automatically.
+3. Copy `DefaultPath.props.example` to `DefaultPath.props`. Set `DSPGameDir` to the game directory and `DSPCoreDir` to the directory containing `DSPCore.dll`. `ProfileDir` is optional for builds with deployment disabled.
+4. Run the commands below. The build reads the vanilla `Assembly-CSharp.dll` and generates the publicized reference under `obj\$(Configuration)`.
 
 ## 编译注意事项
 
-主项目、Preloader 和 Packer 都使用 `Microsoft.NET.Sdk`，公共设置在 `Directory.Build.props`。主项目排除了两个子项目的源码；Packer 保留对 Preloader 的构建依赖，打包时先生成 patcher。
+主插件和打包工具都以 .NET Framework 4.7.2 为目标。主插件使用 C# 9。运行时由 `DSPCore.Preloader.dll` 添加 `PlanetData.birthResourcePoint2` 到 `birthResourcePoint4` 三个出生点资源字段。
 
-.NET Framework 4.7.2、C# 7.3、现有程序集版本来源和 Debug/Release 符号格式保持原样。`GenerateAssemblyInfo=false` 避免 SDK 重复生成版本信息；`AppendTargetFrameworkToOutputPath=false` 保持 `bin/Debug`、`bin/Release` 层级，供 Packer 的相对路径使用。
+如果省略 `DSPCoreDir`，项目会先查找 `..\DSPCore\DSPCore\bin\$(Configuration)\DSPCore.dll`。如果找不到，项目会依次尝试同一项目的 Debug 输出和 `BepInEx\plugins` 下的 `DSPModding-DSPCore`、`DSPCore` 目录。星环构建只读取这个 DLL，运行时由 DSPCore 包提供插件和补丁。
 
-在 Windows 终端中从仓库根目录执行：
+请在 Windows 终端中进入仓库根目录后执行以下命令。
 
 ```powershell
 dotnet restore ProjectOrbitalRing.sln
@@ -64,9 +56,9 @@ dotnet build ProjectOrbitalRing.sln --no-restore -c Debug -p:DeployOnBuild=false
 dotnet build ProjectOrbitalRing.sln --no-restore -c Release -p:DeployOnBuild=false
 ```
 
-`DeployOnBuild=false` 只生成各项目的编译产物，不复制到游戏或发布目录。不指定该参数时，`DeployMod` 和 `DeployPreloader` 会在构建完成后复制插件、patcher、资源与发布说明，发布目录默认为仓库下的 `release`。构建前应确认本地 Profile 和发布路径。构建 Packer 不会自动运行打包程序。
+`DeployOnBuild=false` 只生成各项目的编译产物，不复制到游戏或发布目录。不指定该参数时，`DeployMod` 会在构建完成后复制插件、资源与发布说明，发布目录默认为仓库下的 `release`。构建前应确认本地 Profile 和发布路径。构建 Packer 不会自动运行打包程序。
 
-游戏更新后，`DumpedAssemblies` 与公开化参考库必须来自当前游戏版本，并包含本仓库 `preloader/Preloader.cs` 添加的字段。可通过 `-p:GameAssemblyPath="完整 DLL 路径"` 使用已准备好的参考库，通过 `DumpedAssembliesPath` 指定待公开化的输入。旧参考库缺少新游戏接口时，应更新参考库，不应为了编译而把当前源码改回旧接口。
+游戏更新后再构建，项目会根据游戏程序集、公开化工具和项目文件的修改时间重新生成引用。也可以传入 `-p:GameAssemblyPath="完整 DLL 路径"`，指定已公开化的游戏程序集。
 
 主项目的 `System` 和 `mscorlib` 必须引用 `DSPAssemblyPath` 中的游戏版本；游戏提供的 `Array.Fill`、`Dictionary.TryAdd` 等 API 超出了标准 net472 参考库的范围，这两项不能作为普通的冗余系统引用删除。其他系统引用由 SDK 或目标框架提供。
 

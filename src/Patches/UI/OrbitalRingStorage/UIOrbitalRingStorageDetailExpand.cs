@@ -6,23 +6,9 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
 {
     public static class UIOrbitalRingStorageDetailExpand
     {
-        [HarmonyPatch(typeof(UIGame), nameof(UIGame._OnInit))]
-        [HarmonyPostfix]
-        public static void Init()
-        {
-            ProjectOrbitalRing.OrbitalRingStorageWindow = UIOrbitalRingStorageWindow.CreateWindow();
-        }
-
-        [HarmonyPatch(typeof(UIGame), nameof(UIGame.ShutAllFunctionWindow))]
-        [HarmonyPrefix]
-        public static void CloseStorageWindow()
-        {
-            ProjectOrbitalRing.OrbitalRingStorageWindow?._Close();
-        }
-
         [HarmonyPatch(typeof(UIGame), nameof(UIGame.OnPlayerInspecteeChange))]
         [HarmonyPrefix]
-        public static void BeforeInspecteeChange() => CloseStorageWindow();
+        public static void BeforeInspecteeChange() => ProjectOrbitalRing.OrbitalRingStorageWindow?.Close();
 
         [HarmonyPatch(typeof(UIGame), nameof(UIGame.OnPlayerInspecteeChange))]
         [HarmonyPostfix]
@@ -36,6 +22,10 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
         internal static void OpenStorageWindow(UIGame ui, int planetId, int ringIndex)
         {
             ui.ShutAllFunctionWindow();
+            if (!ProjectOrbitalRing.OrbitalRingStorageWindow) {
+                ProjectOrbitalRing.OrbitalRingStorageWindow = UIOrbitalRingStorageWindow.CreateWindow();
+                ProjectOrbitalRing.OrbitalRingStorageWindow.OnFree += () => ProjectOrbitalRing.OrbitalRingStorageWindow = null;
+            }
             ProjectOrbitalRing.OrbitalRingStorageWindow.OpenWindow(planetId, ringIndex);
         }
 
@@ -53,7 +43,7 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
 
             itemBundle = ____tmp_items ?? (____tmp_items = new ItemBundle());
             itemBundle.Clear();
-            if (NebulaAPI.NebulaModAPI.IsMultiplayerActive) {
+            if (DSPCore.Multiplayer.IsMultiplayerActive) {
                 MultiplayerTransfers.Deposit(__instance.planetId, ringIndex, player);
                 return false;
             }
@@ -99,7 +89,8 @@ namespace ProjectOrbitalRing.Patches.UI.UIOrbitalRingStorageWindow
         [HarmonyPostfix]
         public static void UIGame_OnUpdate_Postfix()
         {
-            ProjectOrbitalRing.OrbitalRingStorageWindow?._Update();
+            // DSPCore 暂停时不转发更新，仓储窗口仍需处理拆分和关闭。
+            if (GameMain.isPaused || !GameMain.isRunning) ProjectOrbitalRing.OrbitalRingStorageWindow?._Update();
         }
     }
 }

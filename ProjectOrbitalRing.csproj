@@ -1,12 +1,25 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <GameAssemblyPath Condition="'$(GameAssemblyPath)' == ''">$(MSBuildProjectDirectory)\lib\Assembly-CSharp-publicized.dll</GameAssemblyPath>
-    <DumpedAssembliesPath Condition="'$(DumpedAssembliesPath)' == ''">$(BepinExPath)DumpedAssemblies\DSPGAME\Assembly-CSharp.dll</DumpedAssembliesPath>
+    <LangVersion>9.0</LangVersion>
+    <DSPCoreBin Condition="'$(DSPCoreBin)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\DSPCore\DSPCore\bin'))</DSPCoreBin>
+    <DSPCoreDir Condition="'$(DSPCoreDir)' == '' and Exists('$(DSPCoreBin)\$(Configuration)\DSPCore.dll')">$(DSPCoreBin)\$(Configuration)</DSPCoreDir>
+    <DSPCoreDir Condition="'$(DSPCoreDir)' == '' and Exists('$(DSPCoreBin)\Debug\DSPCore.dll')">$(DSPCoreBin)\Debug</DSPCoreDir>
+    <DSPCoreDir Condition="'$(DSPCoreDir)' == '' and Exists('$(BepinExPath)plugins\DSPModding-DSPCore\DSPCore.dll')">$(BepinExPath)plugins\DSPModding-DSPCore</DSPCoreDir>
+    <DSPCoreDir Condition="'$(DSPCoreDir)' == '' and Exists('$(BepinExPath)plugins\DSPCore\DSPCore.dll')">$(BepinExPath)plugins\DSPCore</DSPCoreDir>
+    <DSPCoreDir Condition="'$(DSPCoreDir)' == ''">$(DSPCoreBin)\$(Configuration)</DSPCoreDir>
+    <GameAssemblyPath Condition="'$(GameAssemblyPath)' == ''">$(MSBuildProjectDirectory)\obj\$(Configuration)\Assembly-CSharp-publicized.dll</GameAssemblyPath>
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="preloader\**;packer\**" />
+    <Compile Remove="packer\**" />
+    <Compile Remove="Resource\**" />
+    <EmbeddedResource Remove="Resource\**" />
+    <None Remove="Resource\**;packer\**;lib\**;plugins\**;release\**" />
+    <Reference Include="DSPCore">
+      <HintPath>$(DSPCoreDir)\DSPCore.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="System">
       <HintPath>$(DSPAssemblyPath)System.dll</HintPath>
       <Private>false</Private>
@@ -19,12 +32,11 @@
     </Reference>
     <Reference Include="GalacticScale">
       <HintPath>lib\GalacticScale-publicized.dll</HintPath>
-    </Reference>
-    <Reference Include="MoreMegaStructure">
-      <HintPath>lib\MoreMegaStructure.dll</HintPath>
+      <Private>false</Private>
     </Reference>
     <Reference Include="Newtonsoft.Json">
-      <HintPath>lib\Newtonsoft.Json.dll</HintPath>
+      <HintPath>$(DSPAssemblyPath)Newtonsoft.Json.dll</HintPath>
+      <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine">
       <HintPath>$(DSPAssemblyPath)UnityEngine.dll</HintPath>
@@ -62,35 +74,37 @@
 
   <ItemGroup>
     <PackageReference Include="BepInEx.Core" Version="5.4.17" />
-    <PackageReference Include="DysonSphereProgram.Modding.CommonAPI" Version="1.6.5" />
-    <PackageReference Include="DysonSphereProgram.Modding.DSPModSave" Version="1.2.0" />
-    <PackageReference Include="DysonSphereProgram.Modding.LDBTool" Version="3.0.0" />
-    <PackageReference Include="DysonSphereProgram.Modding.NebulaMultiplayerModApi" Version="2.1.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="assets\sprite\*.png" />
-    <EmbeddedResource Include="assets\sprite\tutorial\*.png">
-      <LogicalName>ProjectOrbitalRing.assets.sprite.tutorial.%(Filename)%(Extension)</LogicalName>
-    </EmbeddedResource>
-    <EmbeddedResource Include="assets\texture\*.png" Exclude="assets\texture\orbital-brace-mount-normal.png" />
-    <EmbeddedResource Include="data\*.json" />
-    <EmbeddedResource Include="assets\models\orbital-track-models" />
+    <ProjectReference Include="Resource\ProjectOrbitalRing.Resource.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>
     <Folder Include="src\Patches\Logic\FullPowerMode\" />
   </ItemGroup>
 
-  <Target Name="PublicizeAssembly" BeforeTargets="ResolveAssemblyReferences" Condition="Exists('$(DumpedAssembliesPath)')" Inputs="$(DumpedAssembliesPath)" Outputs="$(GameAssemblyPath)">
-    <Exec Command="&quot;$(MSBuildProjectDirectory)\lib\BepInEx.AssemblyPublicizer.Cli.exe&quot; &quot;$(DumpedAssembliesPath)&quot; --output &quot;$(GameAssemblyPath)&quot;" />
+  <Target Name="PublicizeAssembly" BeforeTargets="ResolveAssemblyReferences"
+          Condition="'$(GameAssemblyPath)' == '$(MSBuildProjectDirectory)\obj\$(Configuration)\Assembly-CSharp-publicized.dll'"
+          Inputs="$(DSPAssemblyPath)Assembly-CSharp.dll;lib\BepInEx.AssemblyPublicizer.Cli.exe;$(MSBuildProjectFullPath)"
+          Outputs="$(GameAssemblyPath)">
+    <Exec Command="&quot;$(MSBuildProjectDirectory)\lib\BepInEx.AssemblyPublicizer.Cli.exe&quot; &quot;$(DSPAssemblyPath)Assembly-CSharp.dll&quot; --output &quot;$(GameAssemblyPath)&quot;" />
   </Target>
 
-  <Target Name="DeployMod" AfterTargets="Build" Condition="'$(DeployOnBuild)' == 'true'">
+  <Target Name="CopyResourceAssembly" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\Resource\bin\$(Configuration)\ProjectOrbitalRing.Resource.dll"
+          DestinationFolder="$(OutDir)"
+          SkipUnchangedFiles="true" />
+    <Delete Files="$(OutDir)Newtonsoft.Json.dll" Condition="Exists('$(OutDir)Newtonsoft.Json.dll')" />
+  </Target>
+
+  <Target Name="DeployMod" AfterTargets="CopyResourceAssembly" Condition="'$(DeployOnBuild)' == 'true'">
     <ItemGroup>
-      <ModFiles Include="$(TargetPath);$(MSBuildProjectDirectory)\assets\genesis-models;$(MSBuildProjectDirectory)\assets\genesis-models-lab;$(MSBuildProjectDirectory)\assets\orbitalrings-models;$(MSBuildProjectDirectory)\lib\Newtonsoft.Json.dll" />
+      <ModFiles Include="$(TargetPath);$(OutDir)ProjectOrbitalRing.Resource.dll;$(MSBuildProjectDirectory)\assets\genesis-models;$(MSBuildProjectDirectory)\assets\genesis-models-lab;$(MSBuildProjectDirectory)\assets\orbitalrings-models" />
       <ModFiles Include="$(MSBuildProjectDirectory)\assets\atfield-shader" Condition="Exists('$(MSBuildProjectDirectory)\assets\atfield-shader')" />
     </ItemGroup>
+    <Delete Files="$(BepinExPath)plugins\$(DebugModDir)\Newtonsoft.Json.dll" Condition="Exists('$(BepinExPath)plugins\$(DebugModDir)\Newtonsoft.Json.dll')" />
+    <Delete Files="$(ReleasePath)plugins\Newtonsoft.Json.dll" Condition="Exists('$(ReleasePath)plugins\Newtonsoft.Json.dll')" />
     <Copy SourceFiles="@(ModFiles)" DestinationFolder="$(BepinExPath)plugins\$(DebugModDir)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(ModFiles)" DestinationFolder="$(ReleasePath)plugins" SkipUnchangedFiles="true" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)\README.md;$(MSBuildProjectDirectory)\CHANGELOG.md;$(MSBuildProjectDirectory)\assets\icon.png" DestinationFolder="$(ReleasePath)" SkipUnchangedFiles="true" />

@@ -9,6 +9,9 @@ namespace ProjectOrbitalRing.Patches.UI.Utils
     /// </summary>
     internal static class Util
     {
+        internal static Text GetTitleText(ManualBehaviour win) =>
+            win.transform.Find("panel-bg/title-text")?.GetComponent<Text>();
+
         private static readonly UIButton OrbitAddButton =
             UIRoot.instance.uiGame.dysonEditor.controlPanel.hierarchy.swarmPanel.orbitAddButton;
 
@@ -72,7 +75,7 @@ namespace ProjectOrbitalRing.Patches.UI.Utils
 
         public static Text CreateTitleText(string label)
         {
-            Text src = MyWindowCtl.GetTitleText(UIGameAssemblerWindow);
+            Text src = GetTitleText(UIGameAssemblerWindow);
             Text txt = Object.Instantiate(src);
             txt.gameObject.name = "label";
             txt.text = label.TranslateFromJson();

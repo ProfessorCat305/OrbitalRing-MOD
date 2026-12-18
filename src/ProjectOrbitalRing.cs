@@ -5,15 +5,8 @@ using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 using BepInEx;
-using BepInEx.Configuration;
+using DSPCore;
 using BepInEx.Logging;
-using CommonAPI;
-using CommonAPI.Systems;
-using CommonAPI.Systems.ModLocalization;
-using xiaoye97;
-using crecheng.DSPModSave;
-using NebulaAPI;
-using NebulaAPI.Interfaces;
 using ProjectOrbitalRing.Compatibility;
 using ProjectOrbitalRing.Rendering;
 using ProjectOrbitalRing.Patches.Logic;
@@ -27,14 +20,12 @@ using ProjectOrbitalRing.Patches.UI.PlanetFocus;
 using ProjectOrbitalRing.Utils;
 using static ProjectOrbitalRing.Utils.JsonDataUtils;
 using static ProjectOrbitalRing.Utils.CopyModelUtils;
-using static ProjectOrbitalRing.Utils.TranslateUtils;
 using static ProjectOrbitalRing.Patches.Logic.AddVein.AddVeinPatches;
 using static ProjectOrbitalRing.Patches.Logic.AddVein.ModifyPlanetTheme;
 using static ProjectOrbitalRing.Patches.Logic.LogisticsInterchangePatches;
 using static ProjectOrbitalRing.Patches.UI.ChemicalRecipeFcolPatches;
 using static ProjectOrbitalRing.Patches.Logic.BattleRelated.HPAdjust;
 using static ProjectOrbitalRing.Patches.Logic.ModifyUpgradeTech.ModifyUpgradeTech;
-using static ProjectOrbitalRing.Patches.Logic.MathematicalRateEngine.UI;
 using static ProjectOrbitalRing.Patches.Logic.SatellitePowerDistributionPatch;
 using static ProjectOrbitalRing.Patches.Logic.OrbitalRing.PosTool;
 using ProjectOrbitalRing.Patches.Logic.AssemblerModule;
@@ -56,18 +47,13 @@ using ProjectOrbitalRing.Patches.Logic.Farm;
 namespace ProjectOrbitalRing
 {
     [BepInPlugin(MODGUID, MODNAME, VERSION)]
-    [BepInDependency(DSPModSavePlugin.MODGUID)]
-    [BepInDependency(CommonAPIPlugin.GUID)]
-    [BepInDependency(LDBToolPlugin.MODGUID)]
-    [BepInDependency(NebulaModAPI.API_GUID)]
+    [BepInDependency(DSPCorePlugin.PluginGuid)]
     [BepInDependency(InstallationCheckPlugin.MODGUID, BepInDependency.DependencyFlags.SoftDependency)]
-    [CommonAPISubmoduleDependency(nameof(ProtoRegistry), nameof(TabSystem), nameof(LocalizationModule))]
-    [ModSaveSettings(LoadOrder = LoadOrder.Preload)]
-    public class ProjectOrbitalRing : BaseUnityPlugin, IModCanSave, IMultiplayerMod
+    public class ProjectOrbitalRing : BaseUnityPlugin, ICoreSaveHandler
     {
         public const string MODGUID = "org.ProfessorCat305.OrbitalRing";
         public const string MODNAME = "OrbitalRing";
-        public const string VERSION = "1.0.27";
+        public const string VERSION = "1.0.28";
         public const string DEBUGVERSION = "";
 
 
@@ -79,21 +65,18 @@ namespace ProjectOrbitalRing
         public static bool GalacticScale2Compatibility = false;
 
         internal static ManualLogSource logger;
-        internal static ConfigFile configFile;
         internal static UIPlanetFocusWindow PlanetFocusWindow;
         internal static UIOrbitalRingStorageWindow OrbitalRingStorageWindow;
 
         internal static int[] TableID;
 
         internal static string ModPath;
+        internal static Assembly ResourceAssembly { get; private set; }
 
-        internal static ConfigEntry<bool> LDBToolCacheEntry, HideTechModeEntry, ShowMessageBoxEntry;
-
-        internal static ConfigEntry<int> ProductOverflowEntry;
-
-        internal static ConfigEntry<KeyboardShortcut> QToolsHotkey;
+        internal static OptionEntry<bool> ShowMessageBoxEntry;
 
         private Harmony Harmony;
+        private IDisposable[] recipeMatchers = Array.Empty<IDisposable>();
 
         public void Awake()
         {
@@ -106,27 +89,29 @@ namespace ProjectOrbitalRing
 
         #region Configs
 
-            configFile = Config;
-            StructuralTrackPolicy.Configure(Config);
-            RemodelSettings.Configure(Config);
+            var mod = DspCore.Bind(this);
+            ResourceAssembly = mod.LoadResourceAssembly("ProjectOrbitalRing.Resource.dll");
+            mod.Localization.LoadEmbeddedByLanguage("ProjectOrbitalRing.Resource.Locale.", ResourceAssembly, defaultLanguage: "zh-CN");
+            mod.SetDisplayName("OrbitalRing.ModTitle");
+            if (!InstallationCheckPlugin.PreloaderInstalled) {
+                enabled = false;
+                return;
+            }
 
-            // LDBTool在bind里做重复检查检查的是name不是id，id不同但是name一样的proto会被认为是重复的并拦截，导致这项设为true时会报错，在此关闭
-            //LDBToolCacheEntry = Config.Bind("config", "UseLDBToolCache", false,
-            //    "Enable LDBTool Cache, which allows you use config to fix some compatibility issues.\n启用LDBTool缓存，允许使用配置文件修复部分兼容性问题");
+            ResearchLabPatches.Register(mod);
+            OrbitalVeins.Register(mod);
+            mod.ModifyAllPlanetThemes(ModifyThemeVanilla);
+            // 7 是近程炮的需求槽。氘核轨道弹仍属于共享的 Plasma 类，供两种炮使用。
+            mod.RegisterAmmoType(mod.Guid + ":LocalPlasma", "轨道弹", customEnumValue: (int)LocalPlasma);
+            mod.BlockCompetitiveUpload();
+            mod.ClaimExclusiveDomain(ExclusiveDomains.VanillaOverhaul,
+                "ProjectOrbitalRing total overhaul of vanilla items, recipes, planets, and tech tree");
 
-            //HideTechModeEntry = Config.Bind("config", "HideTechMode", true,
-            //    "Enable Tech Exploration Mode, which will hide locked techs in tech tree.\n启用科技探索模式，启用后将隐藏未解锁的科技");
-
-            ShowMessageBoxEntry = Config.Bind("config", "ShowMessageBox", true,
-                "Show message when OrbitalRing is loaded.\n首次加载时的提示信息");
-
-            //ProductOverflowEntry = Config.Bind("config", "ProductOverflow", 0,
-            //    "Changing the condition for stopping production of some recipes from single product pile up to all product pile up.\n将部分配方停止生产的条件由单产物堆积改为所有产物均堆积");
-
-            QToolsHotkey = Config.Bind("config", "QToolsHotkey", KeyboardShortcut.Deserialize("BackQuote"),
-                "Shortcut to open QTools window");
-
-            Config.Save();
+            StructuralTrackPolicy.Configure(mod.OptionsSection("Orbital tracks"));
+            RemodelSettings.Configure(mod.OptionsSection("Remodels"));
+            var settings = mod.OptionsSection("config");
+            ShowMessageBoxEntry = settings.BindBool("ShowMessageBox", true, "ShowMessageBoxAdditionalText".TranslateFromJson(),
+                new OptionUi(DisplayName: "ShowMessageBox") { Tooltip = "ShowMessageBoxAdditionalText" });
 
         #endregion Configs
 
@@ -136,66 +121,36 @@ namespace ProjectOrbitalRing
 
             ModPath = Path.GetDirectoryName(executingAssembly.Location);
 
-            var resources_models = new ResourceData("org.ProfessorCat305.OrbitalRing", "genesis-models", ModPath);
-            resources_models.LoadAssetBundle("genesis-models");
-            ProtoRegistry.AddResource(resources_models);
+            mod.MountResourceAssembly(ResourceAssembly, "ProjectOrbitalRing.Resource.assets.sprite.", "Assets/texpack/");
+            mod.MountAssetBundle("genesis-models", "Assets/genesis-models/", "assets/genesis-models/");
+            mod.MountAssetBundle("genesis-models-lab", "Assets/genesis-models-lab/", "assets/genesis-models/");
+            mod.MountAssetBundle("orbitalrings-models", "Assets/orbitalrings-models/", "assets/orbitalrings-models/");
 
-            var resources_lab = new ResourceData("org.ProfessorCat305.OrbitalRing", "genesis-models-lab", ModPath);
-            resources_lab.LoadAssetBundle("genesis-models-lab");
-            ProtoRegistry.AddResource(resources_lab);
-
-            var orbital_building_models = new ResourceData("org.ProfessorCat305.OrbitalRing", "orbitalrings-models", ModPath);
-            orbital_building_models.LoadAssetBundle("orbitalrings-models");
-            ProtoRegistry.AddResource(orbital_building_models);
-
-            Shader stoneVeinShader =
-                resources_models.bundle.LoadAsset<Shader>("Assets/genesis-models/shaders/PBR Standard Vein Stone COLOR.shader");
+            Shader stoneVeinShader = Resources.Load<Shader>("Assets/genesis-models/shaders/PBR Standard Vein Stone COLOR");
             SwapShaderPatches.AddSwapShaderMapping("VF Shaders/Forward/PBR Standard Vein Stone", stoneVeinShader);
-
-            Shader metalVeinShader =
-                resources_models.bundle.LoadAsset<Shader>("Assets/genesis-models/shaders/PBR Standard Vein Metal COLOR.shader");
+            Shader metalVeinShader = Resources.Load<Shader>("Assets/genesis-models/shaders/PBR Standard Vein Metal COLOR");
             SwapShaderPatches.AddSwapShaderMapping("VF Shaders/Forward/PBR Standard Vein Metal", metalVeinShader);
-
-            Shader labToggleShader =
-                resources_lab.bundle.LoadAsset<Shader>("Assets/genesis-models/shaders/PBR Standard Vertex Toggle Lab REPLACE.shader");
+            Shader labToggleShader = Resources.Load<Shader>("Assets/genesis-models-lab/shaders/PBR Standard Vertex Toggle Lab REPLACE");
             SwapShaderPatches.AddSwapShaderMapping("VF Shaders/Forward/PBR Standard Vertex Toggle Lab", labToggleShader);
 
-            Shader courierShader = orbital_building_models.bundle.LoadAsset<Shader>("Assets/orbitalrings-models/shaders/LogisticCourier.shader");
-            Shader courierEffectShader = orbital_building_models.bundle.LoadAsset<Shader>("Assets/orbitalrings-models/shaders/LogisticCourierEffect.shader");
+            Shader courierShader = Resources.Load<Shader>("Assets/orbitalrings-models/shaders/LogisticCourier");
+            Shader courierEffectShader = Resources.Load<Shader>("Assets/orbitalrings-models/shaders/LogisticCourierEffect");
             LogisticCourierHeightFix.SetShaders(courierShader, courierEffectShader);
 
-
-            // 验证版：用小 bundle atfield-shader，
-            try {
-                bool atFieldShaderLoaded = false;
-                string atFieldBundlePath = Path.Combine(ModPath, "atfield-shader");
-
-                AssetBundle atFieldBundle = AssetBundle.LoadFromFile(atFieldBundlePath);
-                Shader atFieldShader = LoadShaderSafe(atFieldBundle, "assets/planet_atfield_shape.shader");
-                if (atFieldShader != null) {
-                    SwapShaderPatches.AddSwapShaderMapping("Unlit/Planet ATField Shape", atFieldShader);
-                    LogInfo($"已从 {atFieldBundlePath} 加载护盾显示 Shader");
-                    atFieldShaderLoaded = true;
+            if (File.Exists(mod.Resources.ResolvePath("atfield-shader"))) {
+                try {
+                    mod.MountAssetBundle("atfield-shader", "Assets/orbitalrings-atfield/", "assets/");
+                    var shader = Resources.Load<Shader>("Assets/orbitalrings-atfield/planet_atfield_shape");
+                    if (shader != null) SwapShaderPatches.AddSwapShaderMapping("Unlit/Planet ATField Shape", shader);
+                    else LogWarning("未找到 planet_atfield_shape.shader，护盾显示仍用原版 Shader");
+                } catch (Exception e) {
+                    LogError($"加载护盾显示 Shader 失败: {e}");
                 }
-
-                //atFieldBundle.Unload(true);
-
-                if (!atFieldShaderLoaded) {
-                    LogWarning("未找到 planet_atfield_shape.shader，护盾显示仍用原版 Shader");
-                }
-            } catch (Exception e) {
-                LogError($"加载护盾显示 Shader 失败: {e}");
             }
 
         #endregion ResourceData
 
-        #region NebulaModAPI
-
-            NebulaModAPI.RegisterPackets(executingAssembly);
-
-            MultiplayerSync.Initialize();
-
-        #endregion NebulaModAPI
+            MultiplayerSync.Initialize(mod);
 
             Harmony = new Harmony(MODGUID);
             Harmony.PatchAll(typeof(OrbitalConstructionOrientation));
@@ -203,7 +158,6 @@ namespace ProjectOrbitalRing
             Harmony.PatchAll(typeof(AirBeltAppearance));
             Harmony.PatchAll(typeof(AirBeltPowerRenderer));
 
-            ResearchLabPatches.ApplyPatch(Harmony);
             MoonPatch.ApplyPatch(Harmony);
 
             foreach (Type type in executingAssembly.GetTypes())
@@ -211,35 +165,46 @@ namespace ProjectOrbitalRing
                 if (type.Namespace?.StartsWith("ProjectOrbitalRing.Patches", StringComparison.Ordinal) == true) { Harmony.PatchAll(type); }
             }
 
-            TableID = new int[]
+            TableID = new[]
             {
-                TabSystem.RegisterTab($"{MODGUID}:{MODGUID}Tab1",
-                    new TabData("精炼页面".TranslateFromJsonSpecial(), "Assets/texpack/矿物处理")),
-                TabSystem.RegisterTab($"{MODGUID}:{MODGUID}Tab2",
-                    new TabData("化工页面".TranslateFromJsonSpecial(), "Assets/texpack/化工科技")),
-                TabSystem.RegisterTab($"{MODGUID}:{MODGUID}Tab3",
-                    new TabData("防御页面".TranslateFromJsonSpecial(), "Assets/texpack/防御")),
+                AddTab(mod, 1, "精炼页面", "矿物处理"),
+                AddTab(mod, 2, "化工页面", "化工科技"),
+                AddTab(mod, 3, "防御页面", "防御"),
             };
 
-            RegisterStrings();
-            ModifyVeinData();
-
-            LDBTool.PreAddDataAction += PreAddDataAction;
-            LDBTool.PostAddDataAction += PostAddDataAction;
+            mod.Save(this, CoreLoadOrder.Preload, new DspModSaveImport(Import) {
+                MaxBlockBytes = 64L * 1024 * 1024,
+            });
+            MegaAssemblerPatches.RegisterBlueprints(mod);
+            recipeMatchers = MegaAssemblerPatches.RegisterRecipeMatchers();
+            MegaStructures.OnAssigned += EnergyCalculate.OnAssigned;
+            SiloAndEjector.Register(mod);
+            // 先登记星环固定编号，后续动态分配会避开这些编号。
+            mod.Data(RegisterContent, priority: -100);
+            mod.DataUpdates(UpdateContent);
+            mod.DataFinalFixes(FinalizeContent, after: new[] { InstallationCheckPlugin.MODGUID });
+            mod.DataFinalFixes(_ => UIAssemblerWindowPatch.CreateModuleSlot());
+            mod.DataFinalFixes(_ => Patches.UI.Module.UIBuildMenuGroupPatch.CreateModuleCheckbox());
+            mod.DataFinalFixes(_ => Patches.UI.FullPowerMode.UIPowerGeneratorWindowPatch.CreatePowerSwitch());
+            mod.DataFinalFixes(_ => Patches.UI.OrbitalRingStorage.UIStationWindowPatch.CreateShareControls());
+            mod.DataFinalFixes(_ => HarmonyLogPatches.ShowErrors());
+            mod.DataPostLoad(_ => FinishLoading(), after: new[] { InstallationCheckPlugin.MODGUID });
+            Harmony.Patch(AccessTools.Method(typeof(ItemProto), nameof(ItemProto.InitTurretNeeds)),
+                postfix: new HarmonyMethod(typeof(CopyModelUtils), nameof(UpdateTurretNeeds)));
 
             LoadCompleted = true;
         }
 
         private void Update()
         {
-            MultiplayerSync.Update();
             StructuralTrackConstruction.Update();
             OrbitalTrackVisuals.Update();
-            if (VFInput.inputing) return;
         }
 
         private void OnDestroy()
         {
+            MegaStructures.OnAssigned -= EnergyCalculate.OnAssigned;
+            foreach (var matcher in recipeMatchers) matcher.Dispose();
             MultiplayerSync.Shutdown();
             OrbitalTrackVisuals.Dispose();
         }
@@ -301,7 +266,7 @@ namespace ProjectOrbitalRing
 
         public void IntoOtherSave()
         {
-            MultiplayerSync.Reset();
+            MultiplayerTransfers.Reset();
             OrbitalTrackVisuals.Reset();
             MegaAssemblerPatches.IntoOtherSave();
             PlanetFocusPatches.IntoOtherSave();
@@ -320,25 +285,30 @@ namespace ProjectOrbitalRing
             OrbitalBeacon.IntoOtherSave();
         }
 
-        public string Version => $"{VERSION}.{MultiplayerSync.ProtocolVersion}";
-
-        public bool CheckVersion(string hostVersion, string clientVersion) => hostVersion.Equals(clientVersion);
-
-        private void PreAddDataAction()
+        private static int AddTab(ModContext mod, int number, string title, string icon)
         {
-            InitializeMarkerAngles();
-            GetDysonVanillaUITexts();
-            LDB.items.OnAfterDeserialize();
-            ModifyPlanetThemeDataVanilla();
-            StationPrefabDescPostAdd();
-            //StationPrefabDescPostAdd810();
-            AddCopiedModelProto();
-            AddEffectEmitterProto();
-            ImportJson(TableID);
-            ModifyUpgradeTeches();
+            string id = $"{mod.Guid}:{mod.Guid}Tab{number}";
+            Icons.FromResources(id, mod.Guid, "Assets/texpack/" + icon);
+            return mod.AddTab(id, title, id, number).Value;
         }
 
-        private void PostAddDataAction()
+        private static void RegisterContent(ProtoPhaseContext data)
+        {
+            InitializeMarkerAngles();
+            LDB.items.OnAfterDeserialize();
+            var fractal = LDB.veins.Select((int)EVeinType.Fractal);
+            if (fractal?.Name == "分形硅矿") {
+                fractal.Name = "莫桑石矿";
+                fractal.Description = "I莫桑石";
+            }
+            StationPrefabDescPostAdd();
+            AddCopiedModelProto();
+            AddEffectEmitterProto();
+            ImportJson(data, TableID);
+            ModifyUpgradeTeches(data);
+        }
+
+        private static void UpdateContent(ProtoPhaseContext data)
         {
             //飞行舱拆除
             VegeProto vegeProto = LDB.veges.Select(9999);
@@ -347,70 +317,45 @@ namespace ProjectOrbitalRing
             vegeProto.MiningChance = new float[] { 1, 1, 1, 1, 1 };
             vegeProto.Preload();
 
-            LabComponent.matrixPoints = new int[8];
-            LabComponent.matrixIds = new[]
-            {
-                ProtoID.I电气矩阵, ProtoID.I能量矩阵, ProtoID.I结构矩阵, ProtoID.I粒子矩阵,
-                ProtoID.I引力矩阵, ProtoID.I宇宙矩阵, ProtoID.I信息矩阵, ProtoID.I电磁矩阵,
-                //ProtoID.I奇点矩阵,
-            };
-
-            LabComponent.matrixShaderStates = new[]
-            {
-                0.0f, 11111.2f, 22222.2f, 33333.2f,
-                44444.2f, 55555.2f, 66666.2f, 77777.2f,
-                88888.2f, 99999.2f,
-            };
-
-            LDB.items.OnAfterDeserialize();
-            LDB.recipes.OnAfterDeserialize();
-            LDB.techs.OnAfterDeserialize();
-            LDB.models.OnAfterDeserialize();
             LDB.milestones.OnAfterDeserialize();
             LDB.journalPatterns.OnAfterDeserialize();
             LDB.themes.OnAfterDeserialize();
-            LDB.veins.OnAfterDeserialize();
 
+            PrefabDescPostFix();
+            OurSideHPAdjust();
+            ModelPostFix();
+        }
+
+        private static void FinalizeContent(ProtoPhaseContext data)
+        {
+            RegisterRecipeTypes();
+            foreach (var tech in VanillaAndOrbitalRing(data.Access.Techs())) {
+                // 原版只有批量建造 2701..2706 额外检查元数据产量。
+                if (tech.ID is >= 2701 and <= 2706) tech.PrerequisiteWhen(_ => false);
+                tech.PreTechsImplicit = (tech.PreTechsImplicit ?? Array.Empty<int>()).Except(tech.PreTechs ?? Array.Empty<int>()).ToArray();
+                tech.UnlockRecipes = (tech.UnlockRecipes ?? Array.Empty<int>()).Distinct().ToArray();
+            }
+            data.RefreshVanillaProtos();
+        }
+
+        private static void FinishLoading()
+        {
+            Patches.Logic.ModelLoadingPatches.ResolveLegacyModels();
+            ResearchLabPatches.ConfigureLabShader();
+            StationPrefabDescPostAdd810();
+            // 到此时其他模组的模型也已经完成 Preload。
             if (GameMain.instance != null) {
                 GameMain.instance.CreateGPUInstancing();
                 GameMain.instance.CreateBPGPUInstancing();
-                // GameMain.instance.CreateMultithreadSystem();
             }
 
-            PrefabDescPostFix();
-            StationPrefabDescPostAdd810();
-            OurSideHPAdjust();
-            ModelPostFix();
-
-            ProtoPreload();
-
             ModifyEnemyHpUpgrade();
-            SetMinerMk2Color();
             SetChemicalRecipeFcol();
             SetEffectEmitterProto();
 
             ChangeWeiXinPowerPoint();
 
             VFEffectEmitter.Init();
-
-            ItemProto.InitFuelNeeds();
-            ItemProto.InitTurretNeeds();
-            ItemProto.InitFluids();
-            ItemProto.InitTurrets();
-            ItemProto.InitEnemyDropTables();
-            ItemProto.InitConstructableItems();
-            ItemProto.InitItemIds();
-            ItemProto.InitItemIndices();
-            ItemProto.InitMechaMaterials();
-            ItemProto.InitFighterIndices();
-            ItemProto.InitPowerFacilityIndices();
-            ModelProto.InitMaxModelIndex();
-            ModelProto.InitModelIndices();
-            ModelProto.InitModelOrders();
-            RecipeProto.InitFractionatorNeeds();
-            RaycastLogic.LoadStatic();
-
-
 
             ItemProto.stationCollectorId = ProtoID.I轨道采集器;
 
@@ -423,12 +368,6 @@ namespace ProjectOrbitalRing
             UIBuildMenu.staticLoaded = false;
             UIBuildMenu.StaticLoad();
 
-            SpaceSector.PrefabDescByModelIndex = null;
-            SpaceSector.InitPrefabDescArray();
-
-            PlanetFactory.PrefabDescByModelIndex = null;
-            PlanetFactory.InitPrefabDescArray();
-
             ref MechaMaterialSetting material = ref Configs.builtin.mechaArmorMaterials[21];
             material.itemId = ProtoID.I钨块;
             material.density = 19.35f;
@@ -437,59 +376,9 @@ namespace ProjectOrbitalRing
             // JsonHelper.ExportAsJson(@"D:\Git\ProjectOrbitalRing\data");
         }
 
-        private static void ProtoPreload()
-        {
-            foreach (MilestoneProto milestone in LDB.milestones.dataArray) milestone.Preload();
-
-            foreach (JournalPatternProto journalPattern in LDB.journalPatterns.dataArray) journalPattern.Preload();
-
-            foreach (VeinProto proto in LDB.veins.dataArray) proto.Preload();
-
-            foreach (TechProto proto in LDB.techs.dataArray) proto.Preload();
-
-            for (var i = 0; i < LDB.items.dataArray.Length; ++i)
-            {
-                ItemProto itemProto = LDB.items.dataArray[i];
-                itemProto.recipes = null;
-                itemProto.rawMats = null;
-                itemProto.Preload(i);
-            }
-
-            for (var i = 0; i < LDB.recipes.dataArray.Length; ++i) LDB.recipes.dataArray[i].Preload(i);
-
-            foreach (TechProto proto in LDB.techs.dataArray)
-            {
-                proto.PreTechsImplicit = proto.PreTechsImplicit.Except(proto.PreTechs).ToArray();
-                proto.UnlockRecipes = proto.UnlockRecipes.Distinct().ToArray();
-                proto.Preload2();
-            }
-        }
-
-        internal static void SetConfig(bool currentLDBToolCache, bool currentShowMessageBox,
-            int currentProductOverflow)
-        {
-            //LDBToolCacheEntry.Value = currentLDBToolCache;
-            //HideTechModeEntry.Value = currentHideTechMode;
-            ShowMessageBoxEntry.Value = currentShowMessageBox;
-            //ProductOverflowEntry.Value = currentProductOverflow;
-            logger.LogInfo("SettingChanged");
-            configFile.Save();
-        }
-
         internal static void LogInfo(object data) => logger.LogInfo(data);
         internal static void LogWarning(object data) => logger.LogWarning(data);
         internal static void LogError(object data) => logger.LogError(data);
-
-        private static Shader LoadShaderSafe(AssetBundle bundle, string assetName)
-        {
-            if (bundle == null) return null;
-            try {
-                return bundle.LoadAsset<Shader>(assetName);
-            } catch (Exception e) {
-                LogWarning($"从 bundle 加载 Shader {assetName} 失败: {e.Message}");
-                return null;
-            }
-        }
 
         internal static int VersionNumber()
         {

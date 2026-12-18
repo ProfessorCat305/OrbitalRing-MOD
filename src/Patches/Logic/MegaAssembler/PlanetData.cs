@@ -42,7 +42,7 @@ namespace ProjectOrbitalRing.Patches.Logic.MegaAssembler
             if (!Slotdata.ContainsKey(id)) return;
 
             Slotdata[id] = new SlotData[16];
-            SyncSlotsData.Sync(planetId, entityId, Slotdata[id]);
+            MultiplayerSync.SendSlots(planetId, entityId, Slotdata[id]);
         }
 
         public static void ExportPlanetData(int planetId, BinaryWriter w)

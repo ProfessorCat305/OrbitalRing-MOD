@@ -1,12 +1,10 @@
-﻿using CommonAPI.Systems;
+﻿using DSPCore;
 using ProjectOrbitalRing.Patches.UI.Utils;
 using ProjectOrbitalRing.Utils;
 using UnityEngine;
 using UnityEngine.UI;
 using static ProjectOrbitalRing.Patches.Logic.PlanetFocus.PlanetFocusPatches;
 using static ProjectOrbitalRing.Patches.UI.Utils.Util;
-using static ProjectOrbitalRing.Patches.UI.Utils.MyWindowCtl;
-using ProjectOrbitalRing.Patches.Logic.AssemblerModule;
 
 namespace ProjectOrbitalRing.Patches.UI.PlanetFocus
 {
@@ -14,7 +12,7 @@ namespace ProjectOrbitalRing.Patches.UI.PlanetFocus
     ///     special thanks to https://github.com/hetima/DSP_PlanetFinder/tree/main/PlanetFinder
     ///     special thanks to https://github.com/starfi5h/DSP_Mod_Support/tree/main/FactoryLocator/src/UI
     /// </summary>
-    public class UIPlanetFocusWindow : ManualBehaviour
+    public class UIPlanetFocusWindow : UiWindow
     {
         internal static int CurPlanetId;
         private static Sprite _tagNotSelectedSprite;
@@ -31,14 +29,19 @@ namespace ProjectOrbitalRing.Patches.UI.PlanetFocus
 
         private RectTransform _tab1;
 
-        internal static UIPlanetFocusWindow CreateWindow() =>
-            CreateWindow<UIPlanetFocusWindow>("UIPlanetFocusWindow", "星球特质".TranslateFromJson());
+        internal static UIPlanetFocusWindow CreateWindow()
+        {
+            UiWindow.InitBaseObject();
+            return UiWindowManager.CreateWindow<UIPlanetFocusWindow>("UIPlanetFocusWindow", "星球特质".TranslateFromJson());
+        }
 
-        public void OpenWindow() => MyWindowCtl.OpenWindow(this);
+        // 保留小窗的尺寸和玩家拖动后的位置。
+        protected override void _OnOpen() { }
 
         public override void _OnCreate()
         {
-            windowTrans = GetRectTransform(this);
+            windowTrans = GetComponent<RectTransform>();
+            CurPlanetId = 0;
             windowTrans.sizeDelta = new Vector2(480f, 190f);
 
             CreateUI();
@@ -129,8 +132,9 @@ namespace ProjectOrbitalRing.Patches.UI.PlanetFocus
         private void OnIconBtnClick(int id)
         {
             UIRoot.instance.uiGame.itemPicker.currentType = ProjectOrbitalRing.TableID[0];
-            UIItemPickerExtension.Popup(new Vector2(-300f, 250f), j => OnPickReturn(j, id), true,
-                itemProto => FocusIds.ContainsKey(itemProto.ID) && GameMain.data.history.TechUnlocked(itemProto.PreTechOverride));
+            Pickers.OpenItem(Vector2.zero, item => OnPickReturn(item, id),
+                filter: item => FocusIds.ContainsKey(item.ID) && GameMain.data.history.TechUnlocked(item.PreTechOverride),
+                ownerModGuid: ProjectOrbitalRing.MODGUID, showLocked: true);
         }
 
         private void OnIconBtnRightClick(int id)

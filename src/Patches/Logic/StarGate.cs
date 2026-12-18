@@ -360,36 +360,13 @@ namespace ProjectOrbitalRing.Patches.Logic
         }
         public static void StarGateEnergyReduction(StationComponent thisStationComponent, StationComponent otherStationComponent, ref long energy)
         {
-            if (ProjectOrbitalRing.MoreMegaStructureCompatibility)
-            {
-                int thisStarIndex = thisStationComponent.planetId / 100;
-                try
-                {
-                    var mmType = Type.GetType("MoreMegaStructure.WarpArray, MoreMegaStructure");
-                    var starIsInWhichWarpArray = mmType?.GetField("starIsInWhichWarpArray")?.GetValue(null) as int[];
-                    var tripEnergyCostRatioByStarIndex = mmType?.GetField("tripEnergyCostRatioByStarIndex")?.GetValue(null) as double[];
+            if (thisStationComponent == null || otherStationComponent == null ||
+                !StarGateExit(thisStationComponent.planetId) || !StarGateExit(otherStationComponent.planetId)) return;
 
-                    if (starIsInWhichWarpArray[thisStarIndex] >= 0)
-                    {
-                        if (tripEnergyCostRatioByStarIndex[thisStarIndex] > 0.2)
-                        {
-                            if (StarGateExit(thisStationComponent.planetId) && StarGateExit(otherStationComponent.planetId))
-                            {
-                                energy = (long)((energy / tripEnergyCostRatioByStarIndex[thisStarIndex]) * 0.2); // 中继器航线能量消耗降低为原来的20%
-                            }
-                        }
-                        return;
-                    }
-                }
-                catch (Exception ex) { }
-            }
-            if (StarGateExit(thisStationComponent.planetId) && StarGateExit(otherStationComponent.planetId))
-            {
-                energy = (long)(energy * 0.2); // 中继器航线能量消耗降低为原来的20%
-            }
+            // 折跃场已按出发恒星减免能耗，两种减免只取较低值。
+            double ratio = Compatibility.MoreMegaStructure.TripEnergyRatio(thisStationComponent.planetId / 100 - 1);
+            if (ratio > 0.2) energy = (long)(energy / ratio * 0.2);
         }
-
-
 
         internal static void Export(BinaryWriter w)
         {

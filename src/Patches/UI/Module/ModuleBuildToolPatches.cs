@@ -152,7 +152,7 @@ namespace ProjectOrbitalRing.Patches.UI.Module
             Player player = GameMain.mainPlayer;
             if (player == null) return;
 
-            if (NebulaAPI.NebulaModAPI.IsMultiplayerActive) {
+            if (DSPCore.Multiplayer.IsMultiplayerActive) {
                 MultiplayerTransfers.SwapModule(factorySystem, assemblerId, player, levelDelta);
                 return;
             }
